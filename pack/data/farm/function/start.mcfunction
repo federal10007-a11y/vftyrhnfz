@@ -17,7 +17,7 @@ scoreboard players set @a farm_buy 0
 scoreboard players set @a vest 0
 scoreboard players set @a boots 0
 execute as @a[tag=farmer] run function farm:seat
-execute unless entity @e[tag=farm_vendor] run summon villager 0.5 64 -1.5 {Tags:["farm_vendor"],VillagerData:{profession:"minecraft:farmer",type:"minecraft:plains",level:3},CustomName:'{"text":"Марта","color":"gold"}',CustomNameVisible:1b,NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b}
+execute unless entity @e[tag=farm_vendor] run summon villager 0.5 64 -1.5 {Tags:["farm_vendor"],VillagerData:{profession:"minecraft:nitwit",type:"minecraft:plains",level:3},CustomName:'{"text":"Марта","color":"gold"}',CustomNameVisible:1b,NoAI:1b,Silent:1b,Invulnerable:1b,PersistenceRequired:1b}
 execute as @a run function farm:feed/reset
 scoreboard players set #max farm 10
 execute if score #online farm matches 5 run scoreboard players set #max farm 11
@@ -37,7 +37,7 @@ title @a[tag=farmer] title {"text":"ФЕРМЕР","color":"green"}
 title @a[tag=beast] subtitle {"text":"R • еда    G • смена    V • ночь","color":"gold"}
 title @a[tag=beast] title {"text":"МОНСТР","color":"red"}
 tellraw @a[tag=beast] {"text":"R рядом с животным • еда. G • смена за 4. Когда все монстры сыты, нажми V. F5 • вид со стороны.","color":"gold"}
-tellraw @a[tag=farmer] {"text":"Следуй по стрелкам. Зажми Shift на жёлтой площадке. ПКМ по Марте в центре — лавка. R проверяет ближайшее животное в 2,5 блока. Заряды общие с ночными вспышками.","color":"aqua"}
+tellraw @a[tag=farmer] {"text":"Следуй по стрелкам. Зажми Shift на жёлтой площадке. ПКМ по Марте в центре — лавка днём и ночью. R проверяет ближайшее животное в 2,5 блока. Заряды общие с ночными вспышками.","color":"aqua"}
 execute if score #mode farm matches 3 run tellraw @a {"text":"Тренировка • для досрочной ночи без полной сытости встань на красную площадку на юге.","color":"yellow"}
 execute if score #mode farm matches 2 if score #solo farm matches 1 run tellraw @a {"text":"Тренировка фермера • зажги 3 золотые площадки вокруг лавки.","color":"yellow"}
 execute as @a at @s run playsound block.bell.use master @s ~ ~ ~ 1 1

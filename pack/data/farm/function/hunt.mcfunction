@@ -1,3 +1,4 @@
+scoreboard players enable @a[tag=farmer] farm_buy
 scoreboard players remove @a[scores={safe=1..}] safe 1
 scoreboard players remove @e[tag=repelled,scores={stunned=1..}] stunned 1
 tag @e[tag=repelled,scores={stunned=0}] remove repelled

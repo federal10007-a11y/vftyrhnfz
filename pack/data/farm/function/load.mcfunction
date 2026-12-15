@@ -34,6 +34,7 @@ gamerule doDaylightCycle false
 gamerule doWeatherCycle false
 gamerule doMobSpawning false
 gamerule doMobLoot false
+gamerule doTileDrops false
 gamerule mobGriefing false
 gamerule doFireTick false
 gamerule doImmediateRespawn true

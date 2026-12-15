@@ -66,6 +66,10 @@ public final class FarmRound {
         if(owned>=(item==0?6:1)){feedback(p,"Уже куплено или запас полон",false);return;}
         if(coins<COST[item]){feedback(p,"Не хватает монет",false);return;}
         set(p,"coins",coins-COST[item]);set(p,key,owned+1);
+        if(item==2 && global(p,"phase")==2){
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED,-1,0,false,false));
+        }
         feedback(p,"Куплено • "+ITEMS[item],true);
     }
     private void work(ServerPlayer p){
@@ -110,9 +114,9 @@ public final class FarmRound {
         }
         int buy=score(p,"farm_buy");
         if(buy!=0)set(p,"farm_buy",0);
-        if(phase==1 && role==1){
+        if((phase==1 || phase==2) && role==1 && !p.isSpectator()){
             if(buy>0)r.buy(p,buy-1);
-            r.work(p);
+            if(phase==1)r.work(p);
         }
         int[] values={phase,role,global(p,"sec"),score(p,"food"),global(p,"max"),score(p,"waitsec"),
             score(p,"flash"),score(p,"cooldown"),score(p,"lives"),score(p,"hpmax"),score(p,"coins"),

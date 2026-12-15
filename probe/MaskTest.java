@@ -34,12 +34,24 @@ final class MaskTest {
             for(int i=0;i<130;i++){
                 p.tickCount++;
                 a=mask.modelFor(p,a);
-                check(a.getXRot()>=-7,"camera pitch leak");
+                check(a.getXRot()>=-16,"camera pitch leak");
                 boolean down=a instanceof Sheep s?s.getHeadEatPositionScale(1)>.8:a.getXRot()>15;
                 if(i<58 || i>122) check(!down,"idle timing "+mask);
                 ate|=down;
             }
             check(ate,"grazing "+mask);
+            check(a.getXRot()<-10,"limited up look "+mask);
+            float before=a.yHeadRot;
+            p.setXRot(85);p.yHeadRot=a.yBodyRot+30;
+            for(int j=0;j<20;j++){
+                p.tickCount++;
+                float old=a.getXRot();
+                a=mask.modelFor(p,a);
+                check(Math.abs(a.getXRot()-old)<=3.51f,"smooth head "+mask);
+            }
+            check(a.getXRot()>=19 && a.getXRot()<24,"down look "+mask);
+            check(Math.abs(net.minecraft.util.Mth.wrapDegrees(a.yHeadRot-before))>8,"idle horizontal response "+mask);
+            p.yHeadRot=p.yBodyRot;
         }
         p.setXRot(0);
         command("tp @a[tag=beast] @e[tag=herd,limit=1]");

@@ -83,19 +83,22 @@ public enum Mask {
             float target=age<0?0:Math.min(1f,Math.min(age,40-age)/6f);
             graze=Mth.approach(graze,target,.20f);
             float t=(now+p.getId()*37)*.07f;
-            float rotation=moving?p.yBodyRot:body;
-            body=Mth.approachDegrees(body,rotation,10f);
-            float glance=moving?Mth.clamp(Mth.wrapDegrees(p.yHeadRot-body),-22f,22f)
-                                 :14*Mth.sin(t)+6*Mth.sin(t*.47f);
-            heading=Mth.approachDegrees(heading,body+glance*(1-graze),6f);
-            float base=Mth.clamp(p.getXRot()*.1f,-4f,6f)+2*Mth.sin(t*1.6f);
+            // Follow deliberate looks while idle. Start turning the chest only beyond
+            // the normal neck range, keeping small camera motions out of the model.
+            float yaw=Mth.wrapDegrees(p.yHeadRot-body);
+            float rotation=moving?p.yBodyRot:body+Math.copySign(Math.max(0,Math.abs(yaw)-32),yaw);
+            body=Mth.approachDegrees(body,rotation,moving?10f:4f);
+            float glance=Mth.clamp(Mth.wrapDegrees(p.yHeadRot-body)*.78f,-29f,29f);
+            if(!moving)glance+=3.5f*Mth.sin(t)+2*Mth.sin(t*.47f);
+            heading=Mth.approachDegrees(heading,body+glance*(1-graze),5f);
+            float base=Mth.clamp(p.getXRot()*.48f,-14f,22f)+1.4f*Mth.sin(t*1.6f);
             float dip=switch(mask){
                 case SHEEP -> 0;
                 case COW -> 48+4*Mth.sin(t*5);
                 case PIG -> 31+6*Mth.sin(t*6);
                 case CHICKEN -> 30+24*Mth.sin(t*10);
             };
-            pitch=Mth.approach(pitch,base+graze*dip,mask==CHICKEN?15:8);
+            pitch=Mth.approach(pitch,Mth.lerp(graze,base,dip),graze>0?(mask==CHICKEN?15:8):3.5f);
         }
     }
 

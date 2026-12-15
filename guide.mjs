@@ -9,7 +9,7 @@ const points=[
  [29,-2,'Пшеница','Собери снопы • 2 монеты'],
  [27,40,'Огород','Собери овощи • 3 монеты'],
  [26,-38,'Дом','Принеси дрова • 3 монеты'],
- [0,0,'Лавка Марты','ПКМ по Марте открывает лавку. Для сдачи заказа держи Shift перед прилавком.']
+ [0,0,'Лавка Марты','ПКМ по Марте открывает лавку днём и ночью. Для сдачи заказа держи Shift перед прилавком.']
 ];
 fs.writeFileSync('Farm-map.html',`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Большая ферма • Карта</title>
 <style>
@@ -23,7 +23,7 @@ figure button{position:absolute;transform:translate(-50%,-50%);border-radius:50%
 aside{display:grid;gap:4px;align-content:start}aside button{display:flex;gap:12px}b{color:#a7e7b6}p{margin:8px 0;color:#dde7df;line-height:1.55}output{padding:12px;background:#1f3b39;border-left:3px solid #ffd37c;min-height:84px;display:block;margin:10px 0}
 @media(max-width:780px){main{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}aside button{font-size:14px}}
 </style>
-<header><small>ЧУЖОЙ НА ФЕРМЕ • 0.3.0</small><h1>Карта Большой фермы</h1>Выбери метку на карте или название места. Север вверху.</header>
+<header><small>ЧУЖОЙ НА ФЕРМЕ • 0.3.1</small><h1>Карта Большой фермы</h1>Выбери метку на карте или название места. Север вверху.</header>
 <main><div><figure><img alt="Вид долины с юга" src="data:image/png;base64,${fs.readFileSync('build/survey.png').toString('base64')}"></figure><output aria-live="polite"></output></div><aside></aside></main>
 <p><b>Как работать</b> • Каждый раунд тебе достаются три задания из девяти. Найди жёлтый квадрат рядом с фонарём и удерживай Shift до заполнения полосы. Для доставки следуй к полосатому навесу.</p>
 <script>

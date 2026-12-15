@@ -5,6 +5,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.scores.ScoreHolder;
@@ -101,8 +105,14 @@ public final class FieldBook {
             int hp=v("lives"),cap=v("hpmax");
             label(g,"♥ "+hp+"/"+cap,left+width-62,top+5,ROSE,58);
             bar(g,left+8,top+16,width-16,hp,cap,ROSE);
-            String tip=farmer?(v("flash")<1?"Беги • зарядов нет":v("cooldown")>0?"Вспышка через "+((v("cooldown")+19)/20)+" с":"Shift • вспышка ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"Догони фермеров";
+            String tip=farmer?(v("flash")<1?"Нет зарядов • в лавку":v("cooldown")>0?"Вспышка через "+((v("cooldown")+19)/20)+" с":"Shift • вспышка ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"Догони фермеров";
             label(g,tip,left+8,top+24,PAPER,width-16);
+            if(farmer){
+                String shop=headTo(0,0);
+                tile(g,w-113,top,106,30,ICE);
+                label(g,"ЛАВКА   "+(shop.equals("Shift")?"ПКМ":shop),w-105,top+5,ICE,94);
+                label(g,v("coins")+" мон. • открыто",w-105,top+17,PAPER,94);
+            }
             if(farmer && (v("safe")>0||v("vest")>0||v("boots")>0)){
                 tile(g,left,top+39,width,18,MINT);
                 label(g,v("safe")>0?"Защита • "+((v("safe")+19)/20)+" с":(v("vest")>0?"Жилет  ":"")+(v("boots")>0?"Сапоги":""),left+8,top+44,MINT,width-16);
@@ -110,47 +120,89 @@ public final class FieldBook {
         }
     }
 
+    private static boolean farmMap(){
+        var level=Minecraft.getInstance().level;
+        return level!=null && level.getScoreboard().getObjective(UI)!=null;
+    }
+    private static boolean shopping(){
+        int phase=v("phase");
+        return (phase==1 || phase==2) && v("role")==1;
+    }
+    @SubscribeEvent public static void inventory(ScreenEvent.Opening e){
+        if(e.getNewScreen() instanceof AbstractContainerScreen<?> && farmMap())e.setCanceled(true);
+    }
     @SubscribeEvent public static void open(PlayerInteractEvent.EntityInteract e){trade(e,e.getTarget());}
     @SubscribeEvent public static void openAt(PlayerInteractEvent.EntityInteractSpecific e){trade(e,e.getTarget());}
-    private static void trade(PlayerInteractEvent event,Entity target){
-        if(!target.level().isClientSide || !target.hasCustomName() || !target.getName().getString().equals("Марта") || v("phase")!=1 || v("role")!=1)return;
-        event.setCanceled(true);event.setCancellationResult(InteractionResult.SUCCESS);
+    private static void trade(PlayerInteractEvent e,Entity target){
+        if(!target.level().isClientSide || !farmMap() || !target.hasCustomName() || !target.getName().getString().equals("Марта"))return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
         var mc=Minecraft.getInstance();
-        if(mc.screen==null)mc.setScreen(new Store());
+        if(shopping() && mc.screen==null)mc.setScreen(new Store());
+    }
+
+    static final class PriceButton extends Button {
+        PriceButton(int x,int y,int w,String text,OnPress handler){
+            super(x,y,w,22,Component.literal(text),handler,DEFAULT_NARRATION);
+        }
+        @Override public void renderWidget(GuiGraphics g,int mx,int my,float partial){
+            int x=getX(),y=getY(),w=getWidth();
+            boolean hot=active && isHoveredOrFocused();
+            int shade=!active?0xff304348:hot?0xffffe29b:0xffe7b958;
+            g.fill(x+2,y,x+w-2,y+22,shade);
+            g.fill(x,y+2,x+w,y+20,shade);
+            if(hot)g.fill(x+3,y+20,x+w-3,y+22,0xfffff1cd);
+            var f=Minecraft.getInstance().font;
+            String name=getMessage().getString();
+            int size=Math.min(f.width(name),w-6);
+            label(g,name,x+(w-size)/2,y+7,active?0xff182b2e:SOFT,w-6);
+        }
     }
     static final class Store extends Screen {
         final Button[] buttons=new Button[3];
+        final ItemStack[] icons={new ItemStack(Items.GLOWSTONE_DUST),new ItemStack(Items.LEATHER_CHESTPLATE),new ItemStack(Items.LEATHER_BOOTS)};
         Store(){super(Component.literal("Лавка Марты"));}
         public boolean isPauseScreen(){return false;}
         protected void init(){
             for(int i=0;i<3;i++){
                 final int item=i;
-                buttons[i]=addRenderableWidget(Button.builder(Component.literal(COST[i]+" мон."),b->{
-                    if(minecraft.player!=null)minecraft.player.connection.sendCommand("trigger farm_buy set "+(item+1));
-                }).bounds(width/2+57,height/2-46+i*35,59,20).build());
+                buttons[i]=addRenderableWidget(new PriceButton(width/2+57,height/2-51+i*38,74,"Купить",b->{
+                    if(minecraft.player!=null && shopping())minecraft.player.connection.sendCommand("trigger farm_buy set "+(item+1));
+                }));
             }
-            addRenderableWidget(Button.builder(Component.literal("Готово"),b->onClose()).bounds(width/2-42,height/2+58,84,20).build());
+            addRenderableWidget(new PriceButton(width/2+57,height/2+64,74,"Закрыть",b->onClose()));
             setInitialFocus(buttons[0]);
         }
         public void tick(){
-            if(v("phase")!=1||v("role")!=1||minecraft.player==null||minecraft.player.distanceToSqr(.5,64,-1.5)>20.25)onClose();
+            if(!shopping()||minecraft.player==null||minecraft.player.isSpectator()||minecraft.player.distanceToSqr(.5,64,-1.5)>20.25)onClose();
         }
         public void renderBackground(GuiGraphics g,int mx,int my,float t){}
         public void render(GuiGraphics g,int mx,int my,float t){
-            g.fill(0,0,width,height,0x8408161d);
-            int x=width/2-128,y=height/2-86;
-            tile(g,x,y,256,172,SUN);
-            label(g,"ЛАВКА МАРТЫ",x+13,y+12,SUN,145);
-            label(g,v("coins")+" мон.",x+189,y+12,MINT,60);
+            g.fill(0,0,width,height,0x8808121a);
+            int x=width/2-144,y=height/2-96;
+            boolean night=v("phase")==2;
+            int accent=night?ICE:SUN;
+            tile(g,x,y,288,192,accent);
+            for(int i=0;i<18;i++)g.fill(x+i*16+2,y+2,x+i*16+14,y+6,(i&1)==0?accent:PAPER);
+            label(g,"ЛАВКА МАРТЫ",x+14,y+16,PAPER,108);
+            label(g,night?"НОЧЬ":"ДЕНЬ",x+122,y+16,accent,44);
+            g.renderItem(new ItemStack(Items.GOLD_NUGGET),x+206,y+11);
+            label(g,v("coins")+" мон.",x+227,y+16,SUN,54);
             for(int i=0;i<3;i++){
-                int row=y+36+i*35;
+                int row=y+40+i*38;
                 boolean full=i==0?v("flash")>=6:v(i==1?"vest":"boots")>0;
-                buttons[i].active=!full && v("coins")>=COST[i];
-                buttons[i].setMessage(Component.literal(full?"Есть":COST[i]+" мон."));
-                g.fill(x+10,row-4,x+246,row-3,0xff3f5256);
-                label(g,ITEMS[i]+(i==0?"  "+v("flash")+"/6":""),x+14,row+3,PAPER,155);
-                label(g,INFO[i],x+14,row+15,SOFT,155);
+                int missing=COST[i]-v("coins");
+                buttons[i].active=!full && missing<=0;
+                String caption=full?(i==0?"Максимум":"Куплено"):missing>0?"Нужно "+COST[i]:"Купить • "+COST[i];
+                buttons[i].setMessage(Component.literal(caption));
+                g.fill(x+9,row,x+279,row+32,0xff223b40);
+                g.fill(x+12,row+3,x+38,row+29,0xff152e36);
+                g.renderItem(icons[i],x+17,row+8);
+                label(g,ITEMS[i]+(i==0?"   "+v("flash")+"/6":""),x+46,row+6,full?MINT:PAPER,148);
+                label(g,INFO[i],x+46,row+18,SOFT,148);
             }
+            int sec=v("time");
+            label(g,(night?"♥ "+v("lives")+"/20   •   ":"")+"Осталось "+sec/60+":"+(sec%60<10?"0":"")+sec%60,x+15,y+167,night?ROSE:accent,173);
             super.render(g,mx,my,t);
         }
     }

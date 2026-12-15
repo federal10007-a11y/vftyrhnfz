@@ -186,17 +186,35 @@ for(const [x,z] of [[-60,-18],[-28,-13],[-12,-7],[17,11],[-64,25],[-34,40],[70,2
 for(const [x,z] of [[-12,16],[11,-30],[20,-31],[44,-42],[-24,14],[-29,30],[-60,-58],[71,-54],[87,-51],[89,17],[72,40],[40,14],[7,52],[8,60],[-57,53],[48,63],[-8,-58],[18,62]])tree(x,64,z,false);
 for(const x of [-92,-64,-36,-14,10,37,48,74,92])for(const z of [4,12])street(x,z);
 for(const z of [-55,-33,-18,20,37,56])for(const x of [-50,4,47])street(x,z);
-// Amber and teal general store with an open counter.
-box(-5,63,-7,5,63,0,'polished_andesite');
-for(const x of [-5,5])for(const z of [-7,0])box(x,64,z,x,68,z,trim);
-box(-5,64,-7,5,67,-7,'bookshelf');
-box(-4,64,-1,4,64,-1,'barrel');
-for(let x=-6;x<=6;x++){
- const cloth=x%2===0?'orange_wool':'white_wool';
- box(x,69,-8,x,69,1,cloth);put(x,68,1,cloth);
+// Striped market, looking south across the plaza.
+box(-5,63,-7,5,63,0,'spruce_planks');
+for(const x of [-5,5])for(const z of [-7,0]){
+ box(x,64,z,x,68,z,trim);put(x,64,z,stone);
 }
-for(const x of [-4,4]){put(x,65,-1,lamp);box(x,64,-5,x,65,-4,hay)}
-box(-1,69,-3,1,70,-3,'yellow_concrete');
+box(-5,64,-7,5,68,-7,'stripped_spruce_log');
+box(-3,65,-7,3,67,-7,'cyan_stained_glass');
+for(const x of [-4,4]){
+ box(x,64,-6,x,65,-4,'barrel');
+ box(x,66,-6,x,66,-4,'oak_slab');
+ for(const z of [-5,-3,-1,1]){put(x,68,z,log);put(x,67,z,'lantern[hanging=true]')}
+}
+box(-4,64,-1,4,64,-1,'stripped_oak_log');
+box(-5,68,-1,5,68,-1,dark);
+for(let x=-6;x<=6;x++){
+ const cloth=floor((x+6)/2)%2===0?'orange_wool':'white_wool';
+ for(let z=-8;z<=1;z++)put(x,71-floor(abs(z+4)*.5),z,cloth);
+ put(x,68,1,cloth);
+}
+for(const s of [-1,1]){
+ put(4*s,65,-1,'carved_pumpkin[facing=south]');
+ put(3*s,65,-1,'melon');put(2*s,65,-1,lamp);
+ box(6*s,64,-3,6*s,64,0,'barrel');
+ put(6*s,65,-1,'pumpkin');put(6*s,65,-2,hay);
+}
+for(let x=-5;x<=5;x++)for(let z=0;z<=3;z++)if(abs(x)<5||z>0){
+ put(x,63,z,(x+z)%2===0?'bricks':'mud_bricks');
+ if(!get(x,65,z))put(x,64,z,'air');
+}
 // Open hay sheds with two offset exits, wide enough for a night monster.
 for(const [x,z] of [[-65,-47],[-23,26],[80,-48],[8,34]]){
  box(x-4,64,z-3,x+4,70,z+3,'air');

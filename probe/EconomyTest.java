@@ -57,9 +57,37 @@ final class EconomyTest {
             command("execute as "+p.getScoreboardName()+" at @s run function farm:caught");
             check(points(p,"vest")==0 && points(p,"safe")==40,"vest consumed");
         }
+        if(farmers.size()==2) night(farmers.getFirst());
         if(farmers.size()==5){
             check(tested.size()==9,"all tasks "+tested);
             System.out.println("PASS: nine jobs, personal balances, delivery, store limits, vest");
         }
+    }
+
+    static void night(ServerPlayer p){
+        command("effect clear @a[tag=farmer] minecraft:speed");
+        command("scoreboard players set @a[tag=farmer] boots 0");
+        command("scoreboard players set @a[tag=farmer] coins 9");
+        command("scoreboard players set #clock farm 1");
+        DuoTest.tick(2);
+        check(DuoTest.score("phase")==2,"night for shopping");
+        buy(p,1);
+        check(points(p,"coins")==9,"no remote night shopping");
+        p.teleportTo(.5,64,.5);
+        var vendor=server.overworld().getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,p.getBoundingBox().inflate(4)).getFirst();
+        var event=new net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract(p,net.minecraft.world.InteractionHand.MAIN_HAND,vendor);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        check(event.isCanceled(),"no vanilla trading");
+        var flower=new net.minecraft.world.entity.item.ItemEntity(p.level(),.5,64,.5,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.POPPY));
+        var pickup=new net.minecraftforge.event.entity.player.EntityItemPickupEvent(p,flower);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(pickup);
+        check(pickup.isCanceled(),"no flowers in inventory");
+        buy(p,1);buy(p,2);buy(p,3);
+        check(points(p,"coins")==1 && points(p,"flash")==5 && points(p,"vest")==1 && points(p,"boots")==1,"night prices");
+        check(p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED),"boots take effect");
+        check(p.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED).getDuration()==-1,"night speed lasts");
+        buy(p,1);buy(p,1);
+        check(points(p,"coins")==0 && points(p,"flash")==6,"night charge cap");
+        System.out.println("PASS: night shop, immediate speed, vanilla trade and pickup blocked");
     }
 }
