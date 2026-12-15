@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.2.3.2";
+    static final String WORLD="Farm-0.2.3.3";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -50,6 +50,8 @@ public class DuoTest {
         tick(1);
         return player;
     }
+    static Runnable verifyMod=()->{};
+    static java.util.function.BiConsumer<ServerPlayer,Integer> verifyHealth=(p,h)->{};
     static void tests() {
         var host=join("Host");
         host.teleportTo(-4.5,68,31.5);
@@ -65,6 +67,8 @@ public class DuoTest {
         for(var e:server.overworld().getAllEntities()) if(e.isAlive() && e.getTags().contains("herd")) herd++;
         check(herd==31 && score("max")==10,"herd "+herd);
         var farmer=server.getPlayerList().getPlayers().stream().filter(p->p.getTags().contains("farmer")).findFirst().orElseThrow();
+        var beast=server.getPlayerList().getPlayers().stream().filter(p->p.getTags().contains("beast")).findFirst().orElseThrow();
+        verifyMod.run();
         var board=server.getScoreboard();
         java.util.function.IntSupplier charges=()->board.getPlayerScoreInfo(farmer,board.getObjective("flash")).value();
         Runnable inspect=()->{command("execute as @a[tag=farmer] run trigger inspect");tick(1);};
@@ -74,10 +78,22 @@ public class DuoTest {
         inspect.run();
         check(charges.getAsInt()==1,"same animal next tick costs one charge");
         command("tp @a[tag=farmer] @a[tag=beast,limit=1]");
+        var start=beast.position();
         inspect.run();
+        check(start.distanceTo(beast.position())<.01 && start.distanceTo(farmer.position())<.01,"in-place reveal");
         check(charges.getAsInt()==0 && score("phase")==2 && score("reason")==3,"inspection starts night");
-        command("tp @a[tag=beast] @a[tag=farmer,limit=1]");
+        java.util.function.IntSupplier hp=()->board.getPlayerScoreInfo(farmer,board.getObjective("lives")).value();
+        check(hp.getAsInt()==20,"safe during reveal");
+        verifyHealth.accept(beast,12);
+        tick(39);
+        check(hp.getAsInt()==13,"first touch");
+        verifyHealth.accept(farmer,13);
+        tick(39);
+        check(hp.getAsInt()==13,"hit grace");
         tick(1);
+        check(hp.getAsInt()==6,"second touch");
+        verifyHealth.accept(farmer,6);
+        tick(40);
         check(score("phase")==3 && score("result")==2,"monster wins");
         tick(120);
         check(score("phase")==0,"back to lobby");
@@ -87,6 +103,18 @@ public class DuoTest {
         command("scoreboard players set #clock farm 1");
         tick(1);
         check(score("phase")==2 && score("reason")==1,"night by timer");
+        var target=server.getPlayerList().getPlayers().stream().filter(p->p.getTags().contains("beast")).findFirst().orElseThrow();
+        var pos=target.position();
+        command("tp @a[tag=farmer] @a[tag=beast,limit=1]");
+        var defender=server.getPlayerList().getPlayers().stream().filter(p->p.getTags().contains("farmer")).findFirst().orElseThrow();
+        defender.setShiftKeyDown(true);
+        defender.setPose(net.minecraft.world.entity.Pose.CROUCHING);
+        tick(1);
+        defender.setShiftKeyDown(false);
+        defender.setPose(net.minecraft.world.entity.Pose.STANDING);
+        check(board.getPlayerScoreInfo(defender,board.getObjective("flash")).value()==2,"Shift used one charge");
+        check(pos.distanceTo(target.position())<.01 && board.getPlayerScoreInfo(target,board.getObjective("lives")).value()==4,"flash damage in place");
+        verifyHealth.accept(target,4);
         command("scoreboard players set #clock farm 1");
         tick(1);
         check(score("phase")==3 && score("result")==1,"farmer wins");

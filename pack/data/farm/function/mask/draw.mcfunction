@@ -5,6 +5,6 @@ execute if entity @e[tag=selected_animal,type=pig] run scoreboard players set @s
 execute if entity @e[tag=selected_animal,type=chicken] run scoreboard players set @s disguise 4
 tp @s @e[tag=selected_animal,limit=1]
 tag @e[tag=selected_animal] remove herd
-tp @e[tag=selected_animal] 0 -80 0
-kill @e[tag=selected_animal]
+tag @e[tag=selected_animal] add farm_vanish
+tag @e[tag=selected_animal] remove selected_animal
 function farm:mask/apply

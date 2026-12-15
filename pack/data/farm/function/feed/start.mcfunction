@@ -10,4 +10,4 @@ tag @e[tag=chosen] remove chosen
 scoreboard players set @s bite 10
 scoreboard players set @s notice 10
 title @s actionbar {"text":"Поглощение… Оставайся рядом","color":"gold"}
-playsound entity.generic.eat master @a[distance=..10] ~ ~ ~ 0.55 0.8
+playsound entity.generic.eat master @s ~ ~ ~ 0.55 0.8

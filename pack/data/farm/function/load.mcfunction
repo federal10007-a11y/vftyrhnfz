@@ -42,4 +42,7 @@ forceload add -34 -23 34 41
 weather clear
 scoreboard players set #second farm 20
 scoreboard players add #id farm 1
+scoreboard objectives add safe dummy
+scoreboard objectives add stunned dummy
+gamerule naturalRegeneration false
 function farm:lobby
