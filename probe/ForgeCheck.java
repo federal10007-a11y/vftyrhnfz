@@ -25,6 +25,10 @@ public final class ForgeCheck {
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.start();
             DuoTest.registerPlayer = player -> ((TestRoster)DuoTest.server.getPlayerList())
                 .farmcheckPlayers().add(player);
+            Class.forName("net.minecraft.client.gui.Gui",false,ForgeCheck.class.getClassLoader());
+            Class.forName("farm.FieldBook$Store",false,ForgeCheck.class.getClassLoader());
+            DuoTest.verifyEconomy=EconomyTest::run;
+            DuoTest.settle=MaskTest::settle;
             DuoTest.verifyMod=MaskTest::run;
             DuoTest.verifyHealth=MaskTest::hearts;
             DuoTest.main(new String[]{"verify"});

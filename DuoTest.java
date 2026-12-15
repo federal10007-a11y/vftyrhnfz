@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.2.3.3";
+    static final String WORLD="Farm-0.3.0";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -50,21 +50,45 @@ public class DuoTest {
         tick(1);
         return player;
     }
+    static Runnable verifyEconomy=()->{};
+    static Runnable settle=()->{};
     static Runnable verifyMod=()->{};
     static java.util.function.BiConsumer<ServerPlayer,Integer> verifyHealth=(p,h)->{};
     static void tests() {
         var host=join("Host");
-        host.teleportTo(-4.5,68,31.5);
+        host.teleportTo(-4.5,68,91.5);
         tick(45);
         check(score("phase")==0 && score("hold")==0,"green rejects one player");
+        host.teleportTo(.5,68,91.5);
+        tick(1);
+        check(server.getScoreboard().getPlayerScoreInfo(host,server.getScoreboard().getObjective("disguise")).value()==1,"preview sheep");
+        host.teleportTo(-5.5,68,97.5);
+        tick(40);
+        check(score("mode")==3 && count("beast")==1 && score("phase")==1,"solo monster");
+        host.teleportTo(.5,64,63.5);
+        tick(1);
+        check(score("phase")==2 && score("clock")==1800,"training pad");
+        host.teleportTo(.5,64,16.5);tick(1);
+        check(score("phase")==3 && score("result")==2,"scarecrow win");
+        tick(120);settle.run();
+        host.teleportTo(5.5,68,91.5);tick(40);
+        check(score("mode")==2 && count("farmer")==1,"solo farmer");
+        for(int[] at:new int[][]{{0,-16},{-24,0},{24,0}}){host.teleportTo(at[0]+.5,64,at[1]+.5);tick(1);}
+        check(score("phase")==2 && score("lit")==3,"lamp night");
+        command("scoreboard players set #clock farm 1");tick(1);
+        check(score("result")==1,"practice sunrise");
+        tick(120);settle.run();
+        System.out.println("PASS: preview, solo monster, solo farmer and lamps");
+        host.teleportTo(-4.5,68,91.5);
         join("Guest");
         tick(38); // join() already advanced the first tick
         check(score("phase")==0,"countdown");
         tick(1);
-        check(score("phase")==1 && score("mode")==1 && score("solo")==0,"classic day");
+        check(score("phase")==1 && score("mode")==1 && score("solo")==0,"classic day hold="+score("hold")+" mode="+score("mode"));
         check(count("beast")==1 && count("farmer")==1,"roles");
         long herd=0;
         for(var e:server.overworld().getAllEntities()) if(e.isAlive() && e.getTags().contains("herd")) herd++;
+
         check(herd==31 && score("max")==10,"herd "+herd);
         var farmer=server.getPlayerList().getPlayers().stream().filter(p->p.getTags().contains("farmer")).findFirst().orElseThrow();
         var beast=server.getPlayerList().getPlayers().stream().filter(p->p.getTags().contains("beast")).findFirst().orElseThrow();
@@ -95,9 +119,9 @@ public class DuoTest {
         verifyHealth.accept(farmer,6);
         tick(40);
         check(score("phase")==3 && score("result")==2,"monster wins");
-        tick(120);
+        tick(120);settle.run();
         check(score("phase")==0,"back to lobby");
-        host.teleportTo(-4.5,68,31.5);
+        host.teleportTo(-4.5,68,91.5);
         tick(40);
         check(score("phase")==1 && count("beast")==1 && count("farmer")==1,"restart");
         command("scoreboard players set #clock farm 1");
@@ -118,18 +142,22 @@ public class DuoTest {
         command("scoreboard players set #clock farm 1");
         tick(1);
         check(score("phase")==3 && score("result")==1,"farmer wins");
-        tick(120);
+        tick(120);settle.run();
         for(int n=3;n<=7;n++){
             join("Player"+n);
-            host.teleportTo(-4.5,68,31.5);
+            host.teleportTo(-4.5,68,91.5);
             tick(40);
             int k=n==7?2:1;
             check(score("phase")==1 && count("beast")==k && count("farmer")==n-k,"roles "+n);
+            int animals=0;
+            for(var e:server.overworld().getAllEntities())if(e.isAlive() && e.getTags().contains("herd"))animals++;
+            check(animals+k==32+8*(n-3),"herd at "+n+": "+animals);
+            verifyEconomy.run();
             command("function farm:finish");
-            tick(120);
+            tick(120);settle.run();
         }
         join("Extra");
-        host.teleportTo(-4.5,68,31.5);
+        host.teleportTo(-4.5,68,91.5);
         tick(41);
         check(score("phase")==0,"reject 8");
         System.out.println("PASS: classic lobby 1..8, duo reveal, both wins and restart");
@@ -154,16 +182,23 @@ public class DuoTest {
             LevelStorageSource.LevelStorageAccess.class, net.minecraft.server.packs.repository.PackRepository.class,
             WorldStem.class, Collection.class, BlockPos.class);
         constructor.setAccessible(true);
-        server = constructor.newInstance(Thread.currentThread(),storage,repository,stem,List.of(test),new BlockPos(0,68,37));
+        server = constructor.newInstance(Thread.currentThread(),storage,repository,stem,List.of(test),new BlockPos(0,68,97));
         check(server.initServer(),"loading archive");
         var level = server.overworld();
-        check(level.getBlockState(new BlockPos(0,67,37)).is(Blocks.OAK_PLANKS),"lobby floor");
-        check(level.getBlockState(new BlockPos(-17,70,-8)).is(Blocks.SHROOMLIGHT),"barn");
-        check(level.getBlockState(new BlockPos(18,71,-9)).is(Blocks.SHROOMLIGHT),"windmill");
-        check(level.getBlockState(new BlockPos(-34,65,0)).is(Blocks.BARRIER),"boundary");
+        check(level.getBlockState(new BlockPos(0,67,97)).is(Blocks.OAK_PLANKS),"lobby floor");
+        check(level.getBlockState(new BlockPos(-46,63,-43)).is(Blocks.SPRUCE_PLANKS),"barn");
+        check(level.getBlockState(new BlockPos(81,78,-8)).is(Blocks.GOLD_BLOCK),"windmill");
+        check(level.getBlockState(new BlockPos(-104,65,0)).is(Blocks.BARRIER),"boundary");
         tick(1);
-        for(int x=-3;x<=2;x++) for(int z=-2;z<=2;z++) level.getChunk(x,z);
-        level.getChunkSource().tick(()->true,false);
+        for(int x=-7;x<=6;x++) for(int z=-5;z<=4;z++) level.getChunk(x,z);
+        for(int step=0;step<80;step++){
+            level.getChunkSource().tick(()->true,false);
+            while(level.getChunkSource().pollTask()){}
+            if(step>8 && level.isPositionEntityTicking(new BlockPos(-99,64,-68)) && level.isPositionEntityTicking(new BlockPos(95,64,69))) break;
+            Thread.sleep(8);
+        }
+        System.out.println("CHUNKS "+level.getForcedChunks().size()+" "+level.isPositionEntityTicking(new BlockPos(-91,64,-42))+" "+level.isPositionEntityTicking(new BlockPos(88,64,58)));
+        tick(100);
         tests();
         server.stopServer();
     }

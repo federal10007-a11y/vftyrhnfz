@@ -1,3 +1,9 @@
+scoreboard objectives add farm_ui dummy
+scoreboard objectives add coins dummy
+scoreboard objectives add seat dummy
+scoreboard objectives add boots dummy
+scoreboard objectives add vest dummy
+scoreboard objectives add farm_buy trigger
 scoreboard objectives add awaken trigger
 scoreboard objectives add inspect trigger
 scoreboard objectives add exposed dummy
@@ -11,7 +17,7 @@ scoreboard objectives add notice dummy
 scoreboard objectives add waitsec dummy
 scoreboard objectives add eat trigger
 scoreboard objectives add morph trigger
-fill -7 67 36 -5 67 38 orange_concrete
+fill -7 67 96 -5 67 98 orange_concrete
 kill @e[tag=board]
 scoreboard objectives add farm dummy
 scoreboard objectives add round_id dummy
@@ -37,12 +43,14 @@ gamerule sendCommandFeedback false
 gamerule showDeathMessages false
 gamerule announceAdvancements false
 difficulty normal
-setworldspawn 0 68 37 180
-forceload add -34 -23 34 41
+setworldspawn 0 68 97 180
+forceload add -104 -76 104 76
+forceload add -13 84 13 104
 weather clear
 scoreboard players set #second farm 20
 scoreboard players add #id farm 1
 scoreboard objectives add safe dummy
 scoreboard objectives add stunned dummy
 gamerule naturalRegeneration false
+scoreboard players set #warmup farm 80
 function farm:lobby

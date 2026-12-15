@@ -32,6 +32,7 @@ public final class NightHealth {
     }
 
     public static void update(ServerPlayer p) {
+        FarmRound.tick(p);
         var speed=p.getAttribute(Attributes.MOVEMENT_SPEED);
         var mask=Mask.of(p);
         var old=speed.getModifier(PACE);

@@ -20,7 +20,7 @@ fs.mkdirSync('build',{recursive:true});
 const work = fs.mkdtempSync(path.resolve('build','forge-'));
 console.log(work);
 function run(command, args) {
-    const result = spawnSync(command,args,{cwd:work,stdio:'inherit',timeout:90000});
+    const result = spawnSync(command,args,{cwd:work,stdio:'inherit',timeout:155000});
     if (result.status !== 0) throw result.error || new Error(command+' failed');
 }
 function sources(dir) {
@@ -40,13 +40,17 @@ function bundle(target, module, config, file) {
 const base=path.resolve('Farm-0.2.3.zip');
 run('jar',['xf',base,'mods/farm-masks-forge-1.21.1-0.2.3.jar']);
 const old='mods/farm-masks-forge-1.21.1-0.2.3.jar';
-const mod='farm-masks-forge-1.21.1-0.2.3.3.jar';
-run('jar',['xf',old,'META-INF/mods.toml','pack.mcmeta']);
+const mod='farm-masks-forge-1.21.1-0.3.0.jar';
+run('jar',['xf',old,'META-INF/mods.toml','pack.mcmeta','farm_masks.mixins.json']);
 const toml='META-INF/mods.toml';
-fs.writeFileSync(path.join(work,toml),read(path.join(work,toml)).replace('version="0.2.3"','version="0.2.3.3"'));
+fs.writeFileSync(path.join(work,toml),read(path.join(work,toml)).replace('version="0.2.3"','version="0.3.0"'));
+const config=path.join(work,'farm_masks.mixins.json');
+const mixins=JSON.parse(read(config));
+mixins.client.push('FieldOverlay');
+fs.writeFileSync(config,JSON.stringify(mixins));
 compile('classes',sources('mod'));
 fs.renameSync(path.join(work,old),path.join(work,'mods',mod));
-run('jar',['uf','mods/'+mod,toml,'-C','classes','.']);
+run('jar',['uf','mods/'+mod,toml,'farm_masks.mixins.json','-C','classes','.']);
 fs.copyFileSync(path.join(work,'mods',mod),path.resolve('build',mod));
 const built=spawnSync(process.execPath,['build.mjs'],{stdio:'inherit'});
 if(built.status!==0) throw Error('Map build failed');
@@ -68,9 +72,9 @@ fs.writeFileSync(path.join(work,'probe/check.mixins.json'),JSON.stringify({
 bundle('probe','farmcheck','check.mixins.json','mods/probe.jar');
 fs.mkdirSync(path.join(work,'config'));
 fs.writeFileSync(path.join(work,'config/fml.toml'),'earlyWindowControl=false\nversionCheck=false\n');
-run('jar',['xf',path.resolve('Farm-0.2.3.3.zip'),'saves']);
+run('jar',['xf',path.resolve('Farm-0.3.0.zip'),'saves']);
 fs.renameSync(path.join(work,'saves'),path.join(work,'verify'));
-run('java',['-Djava.awt.headless=true','-XX:ActiveProcessorCount=4','-Xmx1700m',
+run('java',['-Djava.awt.headless=true','-XX:ActiveProcessorCount=4','-Xmx2400m',
     '-cp',cp,profile.mainClass,...profile.arguments.game,'--gameDir',work,'--version',version]);
 if (!fs.existsSync(path.join(work,'verify/passed'))) throw new Error('Forge tests did not finish');
 

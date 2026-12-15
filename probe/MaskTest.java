@@ -47,13 +47,19 @@ final class MaskTest {
         tick(10);
         var b=server.getScoreboard();
         check(b.getPlayerScoreInfo(p,b.getObjective("food")).value()==1,"eat");
-        int removed=0;
-        for(var e:server.overworld().getAllEntities()) if(e instanceof Animal animal && e.getTags().contains("farm_vanish")){
-            MinecraftForge.EVENT_BUS.post(new LivingEvent.LivingTickEvent(animal));
-            check(animal.isRemoved() && animal.deathTime==0,"quiet removal");
-            removed++;
-        }
+        int removed=settle();
         check(removed==2,"initial stand-in and meal "+removed);
         System.out.println("PASS: masks, idle poses, pace and quiet removal");
+    }
+    static int settle(){
+        var gone=new java.util.ArrayList<Animal>();
+        for(var e:server.overworld().getAllEntities()) if(e instanceof Animal animal && e.getTags().contains("farm_vanish")){
+            gone.add(animal);
+        }
+        for(var animal:gone){
+            MinecraftForge.EVENT_BUS.post(new LivingEvent.LivingTickEvent(animal));
+            check(animal.isRemoved() && animal.deathTime==0,"quiet removal");
+        }
+        return gone.size();
     }
 }

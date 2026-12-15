@@ -11,4 +11,4 @@ function farm:lamps_off
 execute as @a run function farm:welcome
 
 function farm:feed/stop
-fill -7 67 36 -5 67 38 orange_concrete
+fill -7 67 96 -5 67 98 orange_concrete

@@ -1,3 +1,4 @@
+execute if score #warmup farm matches 1.. run scoreboard players remove #warmup farm 1
 execute as @a unless score @s round_id = #id farm run function farm:welcome
 execute as @a[scores={exited=1..}] run function farm:welcome
 execute if score #phase farm matches 0 if entity @a run function farm:pads

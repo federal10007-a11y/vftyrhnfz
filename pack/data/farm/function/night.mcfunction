@@ -8,6 +8,7 @@ execute if score #mode farm matches 2 run scoreboard players set #clock farm 600
 scoreboard players operation #sec farm = #clock farm
 scoreboard players operation #sec farm /= #second farm
 time set 16000
+effect give @a[tag=farmer,scores={boots=1..}] speed infinite 0 true
 tag @a[tag=farmer] add farm_hp
 scoreboard players set @a[tag=farmer] lives 20
 scoreboard players set @a[tag=farmer] hpmax 20

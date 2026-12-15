@@ -128,6 +128,12 @@ public enum Mask {
         animal.yBodyRot=m.body; animal.yBodyRotO=m.prevBody;
         animal.yHeadRot=m.heading; animal.yHeadRotO=m.prevHead;
         if(animal.tickCount!=p.tickCount){
+            if(animal instanceof net.minecraft.world.entity.animal.Chicken bird){
+                bird.oFlap=bird.flap;
+                bird.oFlapSpeed=bird.flapSpeed;
+                bird.flapSpeed=Mth.approach(bird.flapSpeed,p.onGround()?0f:1f,.3f);
+                bird.flap+=bird.flapSpeed*1.5f;
+            }
             animal.tickCount=p.tickCount;
             animal.walkAnimation.update(p.walkAnimation.speed(),1f);
         }

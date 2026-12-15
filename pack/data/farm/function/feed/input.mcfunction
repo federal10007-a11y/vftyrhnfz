@@ -11,4 +11,3 @@ scoreboard players enable @s morph
 scoreboard players operation @s waitsec = @s rest
 scoreboard players add @s waitsec 19
 scoreboard players operation @s waitsec /= #second farm
-execute if score @s notice matches 0 run function farm:feed/hud

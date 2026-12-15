@@ -1,0 +1,157 @@
+package farm;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.scores.ScoreHolder;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import static farm.FarmRound.*;
+
+@Mod.EventBusSubscriber(value=Dist.CLIENT,modid="farm_masks")
+public final class FieldBook {
+    static final int PAPER=0xfffdf3d7, SUN=0xffffc761, MINT=0xff99edb4, ICE=0xff98defb, ROSE=0xffff9582, INK=0xec162931, SOFT=0xffb5c8ca;
+    static int v(String key){
+        var level=Minecraft.getInstance().level;
+        if(level==null)return 0;
+        var board=level.getScoreboard();
+        var obj=board.getObjective(UI);
+        if(obj==null)return 0;
+        var s=board.getPlayerScoreInfo(ScoreHolder.forNameOnly(key),obj);
+        return s==null?0:s.value();
+    }
+    static void tile(GuiGraphics g,int x,int y,int w,int h,int accent){
+        g.fill(x+2,y+2,x+w+1,y+h+2,0x64030608);
+        g.fill(x,y+2,x+w,y+h-2,INK);
+        g.fill(x+2,y,x+w-2,y+2,INK);
+        g.fill(x+2,y+h-2,x+w-2,y+h,INK);
+        g.fill(x,y+3,x+2,y+h-3,accent);
+    }
+    static void label(GuiGraphics g,String text,int x,int y,int color,int max){
+        var f=Minecraft.getInstance().font;
+        float scale=Math.min(1f,(float)max/Math.max(1,f.width(text)));
+        g.pose().pushPose();g.pose().translate(x,y,0);
+        g.pose().scale(scale,scale,1);
+        g.drawString(f,text,0,0,color,false);g.pose().popPose();
+    }
+    static void bar(GuiGraphics g,int x,int y,int width,int at,int max,int color){
+        g.fill(x,y,x+width,y+3,0xff3f5256);
+        g.fill(x,y,x+(int)(width*Math.clamp(at,0,max)/(double)Math.max(1,max)),y+3,color);
+    }
+    static String headTo(int x,int z){
+        var p=Minecraft.getInstance().player;
+        double dx=x+.5-p.getX(),dz=z+.5-p.getZ(),d=Math.hypot(dx,dz);
+        if(d<=2.3)return "Shift";
+        int dir=Math.floorMod((int)Math.round((Math.toDegrees(Math.atan2(-dx,dz))-p.getYRot())/45),8);
+        return new String[]{"↑","↗","→","↘","↓","↙","←","↖"}[dir]+" "+Math.round(d)+" м";
+    }
+    public static void render(GuiGraphics g){
+        var mc=Minecraft.getInstance();
+        if(mc.options.hideGui||mc.player==null||mc.screen!=null||mc.getDebugOverlay().showDebugScreen())return;
+        int phase=v("phase"),role=v("role");
+        if(phase<1||phase>2||role==0||mc.player.isSpectator())return;
+        int w=g.guiWidth(),h=g.guiHeight(),sec=Math.max(0,v("time"));
+        boolean day=phase==1, farmer=role==1;
+        int a=day?SUN:ICE;
+        int x=w/2-39;
+        tile(g,x,7,78,19,a);
+        label(g,(day?"ДЕНЬ":"НОЧЬ")+"  "+sec/60+":"+(sec%60<10?"0":"")+sec%60,x+9,13,sec<=20?ROSE:a,63);
+        int width=Math.min(156,w/2-13), left=7,top=w<420?31:7;
+        tile(g,left,top,width,day?29:36,farmer?MINT:ROSE);
+        label(g,farmer?"ФЕРМЕР":"МОНСТР",left+8,top+5,farmer?MINT:ROSE,60);
+        if(day && farmer){
+            label(g,v("coins")+" мон.",left+width-49,top+5,SUN,45);
+            label(g,"R  Проверка    •    "+v("flash")+" зар.",left+8,top+17,PAPER,width-14);
+            int y=top+32;
+            for(int i=0;i<3;i++){
+                var j=JOBS[job(v("order"),i)];
+                boolean done=(v("done")&(1<<i))!=0, carry=(v("parcel")&(1<<i))!=0, active=v("working")==i+1;
+                String dir=headTo(carry?0:j.x(),carry?0:j.z());
+                int c=done?MINT:active?ICE:SUN;
+                tile(g,left,y,width,25,c);
+                label(g,(carry?"В лавку • ":"")+j.name(),left+8,y+4,done?SOFT:PAPER,width-56);
+                label(g,done?"Готово":dir,left+width-44,y+4,c,40);
+                if(active)bar(g,left+8,y+17,width-16,v("progress"),carry?20:j.work(),ICE);
+                else label(g,done?"Оплачено":("+"+j.reward()+" мон.   "+(carry?"Сдай заказ":j.deliver()?"В лавку":"Держи Shift")),left+8,y+14,done?MINT:SOFT,width-14);
+                y+=28;
+            }
+            int right=w-113;
+            tile(g,right,top,106,30,SUN);
+            String shop=headTo(0,0);
+            label(g,"ЛАВКА   "+(shop.equals("Shift")?"ПКМ":shop),right+8,top+5,SUN,94);
+            label(g,"Заряды и защита",right+8,top+17,PAPER,94);
+            if(v("mode")==2 && v("solo")==1)label(g,"Маяки  "+v("lit")+"/3",right+8,top+37,SUN,90);
+        }else if(day){
+            int food=v("food"),cap=v("cap");
+            label(g,"Еда "+food+"/"+cap,left+width-65,top+5,SUN,60);
+            bar(g,left+8,top+18,width-16,food,cap,SUN);
+            tile(g,left,top+32,width,41,ROSE);
+            label(g,v("bite")>0?"Оставайся рядом":v("wait")>0?"R   Еда через "+v("wait")+" с":"R   Поглотить",left+8,top+37,PAPER,width-16);
+            label(g,"G   Смена • 4 еды",left+8,top+49,food>=4?PAPER:SOFT,width-16);
+            label(g,v("ready")==1?"V   Начать ночь":food>=cap?"Жди напарника":"V   Нужна сытость",left+8,top+61,v("ready")==1?SUN:SOFT,width-16);
+            if(v("mode")==3)label(g,"Ночь • площадка "+headTo(0,63),left+8,top+79,SUN,width-16);
+            if(v("exposed")>0)label(g,"Тебя раскрыли!",left+8,top+79,ROSE,width-16);
+        }else{
+            int hp=v("lives"),cap=v("hpmax");
+            label(g,"♥ "+hp+"/"+cap,left+width-62,top+5,ROSE,58);
+            bar(g,left+8,top+16,width-16,hp,cap,ROSE);
+            String tip=farmer?(v("flash")<1?"Беги • зарядов нет":v("cooldown")>0?"Вспышка через "+((v("cooldown")+19)/20)+" с":"Shift • вспышка ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"Догони фермеров";
+            label(g,tip,left+8,top+24,PAPER,width-16);
+            if(farmer && (v("safe")>0||v("vest")>0||v("boots")>0)){
+                tile(g,left,top+39,width,18,MINT);
+                label(g,v("safe")>0?"Защита • "+((v("safe")+19)/20)+" с":(v("vest")>0?"Жилет  ":"")+(v("boots")>0?"Сапоги":""),left+8,top+44,MINT,width-16);
+            }
+        }
+    }
+
+    @SubscribeEvent public static void open(PlayerInteractEvent.EntityInteract e){trade(e,e.getTarget());}
+    @SubscribeEvent public static void openAt(PlayerInteractEvent.EntityInteractSpecific e){trade(e,e.getTarget());}
+    private static void trade(PlayerInteractEvent event,Entity target){
+        if(!target.level().isClientSide || !target.hasCustomName() || !target.getName().getString().equals("Марта") || v("phase")!=1 || v("role")!=1)return;
+        event.setCanceled(true);event.setCancellationResult(InteractionResult.SUCCESS);
+        var mc=Minecraft.getInstance();
+        if(mc.screen==null)mc.setScreen(new Store());
+    }
+    static final class Store extends Screen {
+        final Button[] buttons=new Button[3];
+        Store(){super(Component.literal("Лавка Марты"));}
+        public boolean isPauseScreen(){return false;}
+        protected void init(){
+            for(int i=0;i<3;i++){
+                final int item=i;
+                buttons[i]=addRenderableWidget(Button.builder(Component.literal(COST[i]+" мон."),b->{
+                    if(minecraft.player!=null)minecraft.player.connection.sendCommand("trigger farm_buy set "+(item+1));
+                }).bounds(width/2+57,height/2-46+i*35,59,20).build());
+            }
+            addRenderableWidget(Button.builder(Component.literal("Готово"),b->onClose()).bounds(width/2-42,height/2+58,84,20).build());
+            setInitialFocus(buttons[0]);
+        }
+        public void tick(){
+            if(v("phase")!=1||v("role")!=1||minecraft.player==null||minecraft.player.distanceToSqr(.5,64,-1.5)>20.25)onClose();
+        }
+        public void renderBackground(GuiGraphics g,int mx,int my,float t){}
+        public void render(GuiGraphics g,int mx,int my,float t){
+            g.fill(0,0,width,height,0x8408161d);
+            int x=width/2-128,y=height/2-86;
+            tile(g,x,y,256,172,SUN);
+            label(g,"ЛАВКА МАРТЫ",x+13,y+12,SUN,145);
+            label(g,v("coins")+" мон.",x+189,y+12,MINT,60);
+            for(int i=0;i<3;i++){
+                int row=y+36+i*35;
+                boolean full=i==0?v("flash")>=6:v(i==1?"vest":"boots")>0;
+                buttons[i].active=!full && v("coins")>=COST[i];
+                buttons[i].setMessage(Component.literal(full?"Есть":COST[i]+" мон."));
+                g.fill(x+10,row-4,x+246,row-3,0xff3f5256);
+                label(g,ITEMS[i]+(i==0?"  "+v("flash")+"/6":""),x+14,row+3,PAPER,155);
+                label(g,INFO[i],x+14,row+15,SOFT,155);
+            }
+            super.render(g,mx,my,t);
+        }
+    }
+}

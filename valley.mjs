@@ -1,0 +1,332 @@
+import fs from 'node:fs';
+import {save} from './region.mjs';
+import {deflateSync,crc32} from 'node:zlib';
+const {sin,cos,hypot,abs,min,max,round,floor}=Math;
+const names=['air'], ids=new Map([['air',0]]), cells=new Uint16Array(384*320*128);
+const index=(x,y,z)=>((y-48)*320+z+160)*384+x+192;
+function get(x,y,z){return cells[index(x,y,z)]}
+function block(x,y,z){return names[get(x,y,z)]}
+function id(b){if(!ids.has(b)){ids.set(b,names.length);names.push(b)}return ids.get(b)}
+function put(x,y,z,b){if(x>=-192&&x<192&&z>=-160&&z<160&&y>=48&&y<176)cells[index(x,y,z)]=id(b)}
+function box(x,y,z,X,Y,Z,b){
+ const v=id(b);
+ for(let h=max(48,y);h<=min(Y,175);h++)for(let j=max(-160,z);j<=min(159,Z);j++)
+    cells.fill(v,index(max(-192,x),h,j),index(min(191,X)+1,h,j));
+}
+let seed=733001;
+const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+const pick=a=>a[floor(rnd()*a.length)];
+const log='spruce_log',pl='spruce_planks',trim='stripped_dark_oak_log',lamp='lantern',grass='grass_block',stone='stone_bricks',hay='hay_block',fence='spruce_fence',dark='dark_oak_planks';
+const river=z=>60+round(3*sin(z/12)+2*cos(z/6));
+function tree(x,y,z,conifer){
+ const trunk=conifer?'spruce':'oak',h=conifer?8+floor(rnd()*7):5+floor(rnd()*3);
+ for(let dy=conifer?2:h-3;dy<=h+1;dy++){
+   let r=conifer?max(0,floor((h+1-dy)*.21)+(dy%2)):dy>=h?1:2;
+   for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)
+    if(hypot(dx,dz)<=r+.35 && !get(x+dx,y+dy,z+dz))put(x+dx,y+dy,z+dz,trunk+'_leaves[persistent=true]');
+ }
+ box(x,y,z,x,y+h-1,z,trunk+'_log');
+}
+const forest=[];
+for(let z=-160;z<160;z++)for(let x=-192;x<192;x++){
+ const d=max(abs(x)-104,abs(z)-76), a=Math.atan2(z,x);
+ const band=48+9*sin(7*a)+5*cos(12*a);
+ const ridge=max(0,1-abs(d-band)/34);
+ const noise=sin(x*.14+z*.08)*3+sin(z*.33-x*.19)*1.5+cos(x*.5+z*.2);
+ const h=63+max(0,round(ridge*(50+14*sin(a*13)+12*cos(a*5)+noise*1.6)+max(0,min(1,d/17))*(4+noise*.65)));
+ box(x,48,z,x,h-3,z,'stone');
+ box(x,h-2,z,x,h-1,z,h>84?'andesite':'dirt');
+ put(x,h,z,h>106+noise?'snow_block':h>85?pick(['stone','andesite','stone','tuff']):grass);
+ if(d>=-5&&d<30&&h<82&&rnd()<.072 && !(abs(x)<17&&z>72&&z<110))forest.push([x,h+1,z,rnd()<.78]);
+ if(d<0 && abs(x-river(z))<=4){
+   const bank=abs(x-river(z));
+   if(bank<4){put(x,62,z,pick(['gravel','clay','sand']));put(x,63,z,'water')}
+   else put(x,63,z,pick(['sand','gravel',grass]));
+ }
+}
+for(const t of forest)tree(...t);
+for(const s of [-1,1]){
+ box(-104,58,s*76,104,96,s*76,'barrier');
+ box(104*s,58,-76,104*s,96,76,'barrier');
+}
+function road(x,z,X,Z,r=2,material=null){
+ const n=max(abs(x-X),abs(z-Z));
+ for(let i=0;i<=n;i++){
+  const u=round(x+(X-x)*i/n),v=round(z+(Z-z)*i/n);
+  for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){
+   if(hypot(dx,dz)>r+.35)continue;
+   put(u+dx,63,v+dz,material||pick(['packed_mud','packed_mud','coarse_dirt','dirt','rooted_dirt','gravel']));
+  }
+ }
+}
+for(const [x,z,X,Z,r] of [
+ [-93,8,94,8,3],[-89,-24,47,-24],[-86,58,87,58],[-90,-25,-90,57],[-46,-32,-46,58],
+ [1,-61,1,60,3],[-80,-25,-80,-10],[-78,7,-78,58],[-19,7,-19,41],[-45,-59,28,-59],
+ [28,-55,28,-26],[51,-51,51,58],[80,-32,80,56],[8,43,51,43],[-43,9,-15,37,1],
+ [-6,-19,-6,9],[8,-21,8,9],[-46,-25,-14,7,1],[-45,49,-22,58,1],[9,9,24,17,1]
+])road(x,z,X,Z,r);
+for(const z of [-34,8,58]){
+ road(46,z,83,z,2);
+ const x=river(z);
+ box(x-8,63,z-3,x+8,63,z+3,pl);
+ for(const side of [-3,3]){
+  box(x-8,64,z+side,x+8,64,z+side,fence);
+  for(const a of [-8,-3,3,8]){box(x+a,62,z+side,x+a,65,z+side,log);put(x+a,66,z+side,lamp)}
+ }
+}
+function pile(x,z){
+ box(x,64,z,x+2,65,z+1,hay);put(x+1,66,z,hay);put(x-1,64,z+1,hay);put(x+3,64,z,'barrel');
+}
+function street(x,z){
+ box(x,64,z,x,67,z,log);put(x,68,z,'dark_oak_slab');put(x+1,67,z,dark);put(x+1,66,z,'lantern[hanging=true]');
+}
+function gable(x,z,w,d,height,wall,roof,kind){
+ const top=63+height;
+ box(x-w,64,z-d,x+w,top,z+d,wall);
+ box(x-w+1,64,z-d+1,x+w-1,top,z+d-1,'air');
+ box(x-w,63,z-d,x+w,63,z+d,pl);
+ for(const s of [-1,1]){
+  const X=x+s*w,Z=z+s*d;
+  for(let i=-d;i<=d;i++){
+   if(i%4===0||abs(i)===d)box(X,64,z+i,X,top+1,z+i,trim);
+   else if(abs(i)<d-1)box(X,66,z+i,X,67,z+i,kind==='shed'?'air':'light_blue_stained_glass');
+  }
+  for(const dx of [-w,-3,3,w])box(x+dx,64,Z,x+dx,top,Z,trim);
+  for(const dx of [-w+2,w-2]){box(x+dx-1,65,Z,x+dx+1,66,Z,'light_blue_stained_glass');put(x+dx,67,Z,'stripped_oak_log')}
+  box(x-1,64,Z,x+1,67,Z,'air');
+  box(x-2,68,Z,x+2,68,Z,kind==='barn'?'white_concrete':log);
+  for(const dx of [-2,2]){box(x+dx,64,Z,x+dx,67,Z,kind==='barn'?'white_concrete':trim);put(x+dx,67,Z+s,'lantern[hanging=true]');put(x+dx,68,Z+s,pl)}
+  if(kind==='barn'){
+   box(x-w+1,top,Z,x+w-1,top,Z,'white_concrete');
+   for(let i=1;i<=5;i++){put(x-i,top+i,Z,'white_concrete');put(x+i,top+i,Z,'white_concrete')}
+   box(x-1,top+2,Z,x+1,top+3,Z,'dark_oak_fence');
+  }
+ }
+ for(let i=0;i<=w+1;i++){
+   const Y=top+1+floor((w+1-i)*.69);
+   for(const s of [-1,1]){
+     for(const side of [-d,d])if(i<=w)for(let y=top+1;y<Y;y++)if(!get(x+s*i,y,z+side))put(x+s*i,y,z+side,wall);
+     box(x+s*i,Y,z-d-1,x+s*i,Y,z+d+1,i===0?dark:roof);
+     for(const a of [-d-1,d+1])put(x+s*i,Y,z+a,kind==='barn'?'quartz_block':dark);
+   }
+ }
+ for(const i of [-w+2,w-2]){
+   box(x+i,64,z-2,x+i,65,z+2,kind==='home'?'bookshelf':hay);
+   put(x+i,66,z,lamp);
+   for(const j of [-d+1,d-1])put(x+i,64,z+j,'barrel');
+ }
+ box(x-1,top,z,x+1,top,z,log);put(x,top-1,z,'lantern[hanging=true]');
+ if(kind==='home'){
+  box(x-w+3,64,z-3,x-w+4,top+7,z-2,'bricks');
+  box(x-4,64,z+2,x+4,64,z+3,'oak_planks');box(x-1,64,z+2,x+1,64,z+3,'air');
+  for(const dx of [-4,4])put(x+dx,65,z+2,lamp);
+  for(const dx of [-w+1,w-1])box(x+dx,64,z+d+2,x+dx,67,z+d+2,fence);
+  box(x-w,68,z+d+1,x+w,68,z+d+2,'spruce_slab');
+  box(x-w+1,69,z-d+1,x+w-1,69,z+d-1,pl);
+  box(x-w+2,69,z+1,x-w+4,69,z+5,'air');
+  for(let n=0;n<6;n++)box(x-w+3,64+n,z+6-n,x-w+4,64+n,z+6-n,'oak_stairs[facing=north]');
+  box(x-2,70,z+d,x+2,72,z+d,'light_blue_stained_glass');put(x,70,z,lamp);
+ }
+ if(kind==='barn'){
+   for(const dx of [-w+4,w-4]){box(x+dx,64,z,x+dx,69,z,log);box(x+dx-2,70,z-d+1,x+dx+2,70,z+d-1,pl);pile(x+dx-1,z+4)}
+   box(x-2,top+9,z-2,x+2,top+11,z+2,'white_terracotta');
+   box(x-3,top+12,z-3,x+3,top+12,z+3,roof);
+   put(x,top+13,z,lamp);
+ }
+}
+gable(-46,-43,12,9,8,'red_concrete','deepslate_tiles','barn');
+gable(-79,-43,8,7,6,'stripped_spruce_log','weathered_cut_copper','shed');
+gable(26,-49,11,8,9,'white_terracotta','bricks','home');
+gable(83,42,7,6,6,'oak_planks','dark_prismarine','shed');
+function pen(x,z,w,d,color,roof){
+ gable(x,z,7,4,5,color,roof,'shed');
+ for(const s of [-1,1]){
+  box(x+s*w,64,z-5,x+s*w,64,z+d,fence);
+  box(x-w,64,z+(s<0?-5:d),x+w,64,z+(s<0?-5:d),fence);
+  box(x-1,64,z+(s<0?-5:d),x+1,64,z+(s<0?-5:d),'air');
+  box(x+s*w,64,z+8,x+s*w,64,z+10,'air');
+  for(const j of [6,d]){put(x+s*w,64,z+j,log);put(x+s*w,65,z+j,lamp)}
+ }
+ pile(x-w+3,z+6);
+ box(x+w-4,64,z+6,x+w-3,64,z+8,'water_cauldron[level=3]');
+}
+pen(-78,-12,13,16,'stripped_oak_log','dark_prismarine');
+pen(-48,24,12,18,'white_terracotta','red_terracotta');
+pen(-78,31,12,19,'mud_bricks','spruce_planks');
+pen(-19,44,11,12,'yellow_terracotta','bricks');
+
+// Mill with a tapered stone base, balcony and four stepped canvas sails.
+for(let y=64;y<=83;y++)for(let dx=-7;dx<=7;dx++)for(let dz=-7;dz<=7;dz++){
+ let r=y<68?6:y<76?5:4;
+ if(hypot(dx,dz)>r+.4||hypot(dx,dz)<r-.85)continue;
+ put(81+dx,y,-17+dz,y%5===3?dark:y<=68?stone:'calcite');
+}
+box(80,64,-24,82,67,-10,'air');
+for(let h=0;h<=6;h++)box(75+h,84+h,-23+h,87-h,84+h,-11-h,'dark_prismarine');
+box(80,77,-14,82,79,-9,log);
+for(let s=0;s<4;s++)for(let j=1;j<=10;j++)for(let i=0;i<=(j>2?2:0);i++){
+ const angle=s*Math.PI/2,offset=floor(j*.4)+i;
+ put(81+round(j*cos(angle)-offset*sin(angle)),78+round(j*sin(angle)+offset*cos(angle)),-9,i===0||j===10?dark:'white_wool');
+}
+put(81,78,-8,'gold_block');
+for(const s of [-1,1]){box(81+s*5,70,-17,81+s*5,72,-17,'cyan_stained_glass');put(81+s*2,64,-16,lamp)}
+function crops(x,z,X,Z,crop){
+ for(let i=x;i<=X;i++)for(let j=z;j<=Z;j++){
+  const ditch=(i-x)%9===4;
+  put(i,63,j,ditch?'water':'farmland[moisture=7]');
+  if(ditch){if(j===z||j===Z)put(i,64,j,'lily_pad');continue}
+  put(i,64,j,crop+'[age='+pick([5,6,7,7,7])+']');
+ }
+ for(const i of [x,X])for(const j of [z,Z]){put(i,64,j,log);put(i,65,j,lamp)}
+}
+crops(15,-19,44,-4,'wheat');crops(14,22,29,38,'carrots');crops(34,22,47,38,'potatoes');
+crops(14,47,44,54,'wheat');
+for(let j=-54;j<-28;j+=5)for(let i=-27;i<-7;i+=5)tree(i,64,j,false);
+for(const [x,z] of [[-60,-18],[-28,-13],[-12,-7],[17,11],[-64,25],[-34,40],[70,21],[84,29],[38,-32],[-8,51],[-16,22],[6,33],[-91,16]])pile(x,z);
+for(const [x,z] of [[-12,16],[11,-30],[20,-31],[44,-42],[-24,14],[-29,30],[-60,-58],[71,-54],[87,-51],[89,17],[72,40],[40,14],[7,52],[8,60],[-57,53],[48,63],[-8,-58],[18,62]])tree(x,64,z,false);
+for(const x of [-92,-64,-36,-14,10,37,48,74,92])for(const z of [4,12])street(x,z);
+for(const z of [-55,-33,-18,20,37,56])for(const x of [-50,4,47])street(x,z);
+// Amber and teal general store with an open counter.
+box(-5,63,-7,5,63,0,'polished_andesite');
+for(const x of [-5,5])for(const z of [-7,0])box(x,64,z,x,68,z,trim);
+box(-5,64,-7,5,67,-7,'bookshelf');
+box(-4,64,-1,4,64,-1,'barrel');
+for(let x=-6;x<=6;x++){
+ const cloth=x%2===0?'orange_wool':'white_wool';
+ box(x,69,-8,x,69,1,cloth);put(x,68,1,cloth);
+}
+for(const x of [-4,4]){put(x,65,-1,lamp);box(x,64,-5,x,65,-4,hay)}
+box(-1,69,-3,1,70,-3,'yellow_concrete');
+// Open hay sheds with two offset exits, wide enough for a night monster.
+for(const [x,z] of [[-65,-47],[-23,26],[80,-48],[8,34]]){
+ box(x-4,64,z-3,x+4,70,z+3,'air');
+ box(x-4,63,z-3,x+4,63,z+3,pl);
+ for(const i of [-4,4])for(const j of [-3,3])box(x+i,64,z+j,x+i,67,z+j,trim);
+ box(x-5,68,z-4,x+5,68,z+4,'dark_oak_slab');
+ box(x-4,64,z-3,x,66,z-3,hay);
+ box(x,64,z+3,x+4,66,z+3,hay);
+ box(x-4,64,z-2,x-4,66,z+2,log);
+ box(x+4,64,z-2,x+4,66,z+2,log);
+ box(x-1,64,z,x+1,65,z,hay);
+ put(x,66,z,lamp);
+}
+for(const [x,z] of [[-4,-23],[-40,7],[30,11],[35,43],[-31,54],[74,-32]]){
+ box(x,64,z,x,65,z,'barrel');put(x,66,z,lamp);
+ box(x+1,64,z,x+2,64,z,'oak_leaves[persistent=true]');
+}
+// The farmhouse is a two-storey shortcut with a reading loft.
+for(const x of [18,34]){
+ box(x,70,-54,x,71,-50,'bookshelf');
+ box(x,70,-46,x+1,70,-45,'red_wool');
+ put(x,71,-46,'white_carpet');
+ put(x,70,-48,lamp);
+}
+box(24,70,-52,28,70,-50,'green_carpet');
+box(24,64,-53,28,64,-52,'dark_oak_slab');
+put(27,65,-52,'flower_pot');
+for(let i=0;i<3700;i++){
+ let x=floor(rnd()*192)-96,z=floor(rnd()*136)-68;
+ if(block(x,63,z)===grass&&!get(x,64,z)&&!get(x,65,z))put(x,64,z,pick(['short_grass','short_grass','short_grass','poppy','dandelion','azure_bluet','cornflower']));
+}
+for(const [x,z] of [[-24,0],[24,0],[0,-16]])box(x-1,63,z-1,x+1,63,z+1,'gold_block');
+box(-2,63,61,2,63,65,'red_concrete');
+// Lookout above the southern ridge, isolated from the round.
+box(-15,64,84,15,175,105,'air');
+box(-12,63,85,12,66,103,stone);box(-12,67,85,12,67,103,'oak_planks');
+for(const i of [-12,12])box(i,68,85,i,68,103,fence);
+for(const j of [85,103])box(-12,68,j,12,68,j,fence);
+for(const x of [-12,12])for(const z of [85,91,97,103]){box(x,67,z,x,70,z,log);put(x,71,z,lamp)}
+for(const [x,z,c] of [[-5,91,'lime'],[0,91,'purple'],[5,91,'light_blue'],[-6,97,'orange']]){
+ box(x-1,67,z-1,x+1,67,z+1,c+'_concrete');put(x,66,z,'sea_lantern');
+}
+for(let x=-11;x<=11;x+=2)put(x,67,87,'sea_lantern');
+// Individual stations. Paths lead directly to the painted work mats.
+const tasks=[[-46,-32],[-78,-6],[-48,30],[-78,37],[-19,50],[81,-6],[29,-2],[27,40],[26,-38]];
+for(const [x,z] of tasks){
+ box(x-1,63,z-1,x+1,63,z+1,'yellow_terracotta');put(x,63,z,'honeycomb_block');
+ box(x-1,64,z-1,x+1,66,z+1,'air');
+ box(x+2,64,z,x+2,65,z,fence);put(x+2,66,z,lamp);
+}
+for(let x=-110;x<=110;x++)for(let z=-80;z<=106;z++)for(let y=64;y<=68;y++){
+ if(block(x,y,z)!==fence)continue;
+ const fields=[];
+ for(const [k,a,b] of [['west',-1,0],['east',1,0],['north',0,-1],['south',0,1]]){
+   const other=block(x+a,y,z+b);
+   if(other.startsWith(fence)||other.endsWith('_log'))fields.push(k+'=true');
+ }
+ if(fields.length)put(x,y,z,fence+'['+fields.join(',')+']');
+}
+function open(x,z){
+ return ['air','short_grass','poppy','dandelion','cornflower','azure_bluet'].includes(block(x,64,z))&&!get(x,65,z)&&!get(x,66,z)&&block(x,63,z)!=='water';
+}
+const reach=new Set(), queue=[[0,16]];
+for(let i=0;i<queue.length;i++){
+ const [x,z]=queue[i];
+ if(!open(x,z)||reach.has(x+','+z))continue;
+ reach.add(x+','+z);
+ queue.push([x+1,z],[x-1,z],[x,z+1],[x,z-1]);
+}
+const must=[...tasks,[0,1],[0,-10],[-24,0],[24,0],[0,-16],[-46,-43],[26,-49],[81,-17],[83,42],[-79,-43],[-65,-46],[-23,27],[80,-47],[8,35]];
+for(const at of must)if(!reach.has(at.join(',')))throw Error('Blocked path '+at);
+const spawns=[];
+const hubs=[[-50,35],[-78,-1],[-80,43],[-19,52],[-31,-8],[13,13],[25,-29],[78,18]];
+for(let i=0;i<64;i++){
+ let [cx,cz]=hubs[i%8],x,z,tries=0;
+ do{
+   if(++tries>500)throw Error('spawn '+i);
+   x=cx+floor(rnd()*20)-10;z=cz+floor(rnd()*14)-7;
+ }while(!reach.has(x+','+z)||!['grass_block','packed_mud','coarse_dirt','dirt','rooted_dirt'].includes(block(x,63,z))||spawns.some(([u,v])=>hypot(u-x,v-z)<2.8));
+ spawns.push([x,z]);
+}
+const herd=spawns.map(([x,z],i)=>{
+ const species=['sheep','cow','pig','chicken'][(i%8+floor(i/8))%4];
+ return 'execute if score #online farm matches '+(i<32?1:floor(i/8))+'.. run summon '+species+' '+(x+.5)+' 64 '+(z+.5)+' {Tags:["herd"],Invulnerable:1b,PersistenceRequired:1b,Rotation:['+floor(rnd()*360)+'f,0f]}';
+});
+herd.push('execute as @a[tag=beast] run function farm:mask/draw');
+fs.writeFileSync('pack/data/farm/function/herd.mcfunction',herd.join('\n')+'\n');
+console.log(reach.size+' reachable tiles, '+must.length+' landmarks, '+spawns.length+' animal spawns');
+save(process.argv[2]||'build/valley',get,names);
+
+
+// Oblique survey from the same blocks as the exported world.
+if(process.argv.includes('--preview')){
+ const W=810,H=578,pixels=Buffer.alloc(H*(1+W*3));
+ function paint(x,y,c,shade){
+  if(x<0||y<0||x>=W||y>=H)return;
+  const off=(1+W*3)*y+1+3*x;
+  for(let i=0;i<3;i++)pixels[off+i]=min(255,max(0,round(((c>>(16-i*8))&255)*shade)));
+ }
+ function material(b){
+  if(b.includes('leaves'))return b.startsWith('spruce')?0x285846:0x508443;
+  if(b.includes('water'))return 0x429ca8;
+  if(b.includes('grass'))return b===grass?0x8db857:0x709a45;
+  if(b.includes('snow'))return 0xf6f5f2;
+  if(b.includes('wheat')||b.includes('hay')||b.includes('honeycomb'))return 0xe6b33e;
+  if(b.includes('carrots')||b.includes('potatoes'))return 0x65943d;
+  if(b.includes('red_'))return 0xa53c29;
+  if(b.includes('bricks')&&b==='bricks')return 0xb65036;
+  if(b.includes('white')||b.includes('calcite')||b.includes('quartz'))return 0xf8e5c4;
+  if(b.includes('slate'))return 0x39404a;
+  if(b.includes('glass')||b.includes('prismarine')||b.includes('copper'))return 0x277674;
+  if(b.includes('dirt')||b.includes('mud')||b.includes('sand'))return 0xc49962;
+  if(b.includes('lantern')||b.includes('gold'))return 0xffde6a;
+  if(b.includes('terracotta'))return 0xda8b3c;
+  if(b.includes('log')||b.includes('planks')||b.includes('fence')||b.includes('barrel')||b.includes('slab'))return 0x845431;
+  if(b.includes('stone')||b.includes('gravel')||b.includes('andesite')||b==='tuff')return 0x827d77;
+  return 0x948454;
+ }
+ const col=names.map(material);
+ for(let z=-152;z<=133;z++)for(let x=-180;x<180;x++){
+  for(let y=62;y<168;y++){
+   const k=get(x,y,z);
+   if(!k||names[k]==='barrier'||z>110||abs(x)>136)continue;
+   const shade=(1+.03*sin(x*67+z*13))*(get(x-1,y+1,z)?.84:1)*(get(x,y+1,z-1)?.91:1);
+   const v=288+z*3-(y-63)*3;
+   for(let dx=0;dx<3;dx++)for(let dy=0;dy<6;dy++)paint(405+x*3+dx,v+dy,col[k],shade*(dy<3?1:.73));
+  }
+ }
+ const u=n=>{let b=Buffer.alloc(4);b.writeUInt32BE(n);return b};
+ function chunk(name,body){let b=Buffer.concat([Buffer.from(name),body]);return Buffer.concat([u(body.length),b,u(crc32(b))])}
+ fs.writeFileSync('build/survey.png',Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
+    chunk('IHDR',Buffer.concat([u(W),u(H),Buffer.from([8,2,0,0,0])])),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]));
+}
