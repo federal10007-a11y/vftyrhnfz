@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.2.3.1";
+    static final String WORLD="Farm-0.2.3.2";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -64,10 +64,31 @@ public class DuoTest {
         long herd=0;
         for(var e:server.overworld().getAllEntities()) if(e.isAlive() && e.getTags().contains("herd")) herd++;
         check(herd==31 && score("max")==10,"herd "+herd);
+        var farmer=server.getPlayerList().getPlayers().stream().filter(p->p.getTags().contains("farmer")).findFirst().orElseThrow();
+        var board=server.getScoreboard();
+        java.util.function.IntSupplier charges=()->board.getPlayerScoreInfo(farmer,board.getObjective("flash")).value();
+        Runnable inspect=()->{command("execute as @a[tag=farmer] run trigger inspect");tick(1);};
+        command("tp @a[tag=farmer] @e[tag=herd,limit=1]");
+        inspect.run();
+        check(charges.getAsInt()==2,"first check");
+        tick(9);
+        command("tp @a[tag=farmer] @e[tag=herd,tag=!farm_verified,limit=1]");
+        inspect.run();
+        inspect.run();
+        check(charges.getAsInt()==2,"ignore repeats at ticks 10 and 11");
+        tick(21);
+        command("tp @a[tag=farmer] @e[tag=farm_verified,limit=1]");
+        inspect.run();
+        check(charges.getAsInt()==2,"same animal is free");
+        tick(21);
+        command("tp @a[tag=farmer] @e[tag=herd,tag=!farm_verified,limit=1]");
+        inspect.run();
+        check(charges.getAsInt()==1,"second animal");
+        tick(21);
         command("tp @a[tag=farmer] @a[tag=beast,limit=1]");
         command("scoreboard players set @a[tag=farmer] inspect 1");
         tick(1);
-        check(score("phase")==2 && score("reason")==3,"inspection starts night");
+        check(charges.getAsInt()==0 && score("phase")==2 && score("reason")==3,"inspection starts night");
         command("tp @a[tag=beast] @a[tag=farmer,limit=1]");
         tick(1);
         check(score("phase")==3 && score("result")==2,"monster wins");

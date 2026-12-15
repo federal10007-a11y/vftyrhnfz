@@ -1,5 +1,6 @@
 scoreboard objectives add awaken trigger
 scoreboard objectives add inspect trigger
+scoreboard objectives add checkWait dummy
 scoreboard objectives add exposed dummy
 scoreboard objectives add hpmax dummy
 scoreboard objectives add food dummy

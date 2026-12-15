@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {gunzipSync,gzipSync} from 'node:zlib';
-const base='Farm-0.2.3', world='Farm-0.2.3.1';
+const base='Farm-0.2.3', world='Farm-0.2.3.2';
 fs.mkdirSync('build',{recursive:true});
 const dir=fs.mkdtempSync(path.resolve('build/stage-'));
 function jar(...args){
@@ -20,7 +20,7 @@ const offset=buf.indexOf(prefix)+prefix.length;
 const len=buf.readUInt16BE(offset);
 const old=buf.toString('utf8',offset+2,offset+2+len);
 if(offset<prefix.length || !old.endsWith('0.2.3')) throw Error('Unexpected level name '+old);
-const name=Buffer.from(old+'.1');
+const name=Buffer.from(old+'.2');
 const size=Buffer.alloc(2);
 size.writeUInt16BE(name.length);
 fs.writeFileSync(data,gzipSync(Buffer.concat([buf.subarray(0,offset),size,name,buf.subarray(offset+2+len)])));

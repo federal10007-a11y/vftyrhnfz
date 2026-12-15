@@ -16,7 +16,7 @@ function run(cmd,...args){
     const r=spawnSync(cmd,args,{cwd,stdio:'inherit'});
     if(r.status!==0) throw r.error || Error(cmd+' failed');
 }
-run('jar','xf',path.resolve('Farm-0.2.3.1.zip'));
+run('jar','xf',path.resolve('Farm-0.2.3.2.zip'));
 run('javac','-proc:none','-cp',cp,'-d',cwd,path.resolve('DuoTest.java'));
 run('java','-Xmx1500m','-XX:ActiveProcessorCount=4','-cp',cp,'DuoTest','saves');
 if(!fs.existsSync(path.join(cwd,'saves/passed'))) throw Error('Tests incomplete');
