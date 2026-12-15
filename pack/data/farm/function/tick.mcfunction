@@ -1,0 +1,6 @@
+execute as @a unless score @s round_id = #id farm run function farm:welcome
+execute as @a[scores={exited=1..}] run function farm:welcome
+execute if score #phase farm matches 0 if entity @a run function farm:pads
+execute if score #phase farm matches 1..2 run function farm:play
+execute if score #phase farm matches 3 run scoreboard players remove #pause farm 1
+execute if score #phase farm matches 3 if score #pause farm matches ..0 run function farm:lobby
