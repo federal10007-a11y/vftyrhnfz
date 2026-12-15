@@ -1,4 +1,3 @@
-scoreboard players set @s checkWait 0
 attribute @s minecraft:generic.scale modifier remove farm:night
 attribute @s minecraft:generic.max_health modifier remove farm:vitality
 tag @s remove suspect
