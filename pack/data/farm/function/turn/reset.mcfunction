@@ -1,3 +1,12 @@
+execute if entity @s[tag=sheltered] run function farm:leave_cover
+execute if score @s outside matches 1.. run effect clear @s glowing
+scoreboard players set @s outside 0
+scoreboard players set @s hidecd 0
+scoreboard players set @s coverkey 0
+scoreboard players set @s cover 0
+scoreboard players set @s hiding 0
+scoreboard players set @s spot 0
+attribute @s minecraft:generic.movement_speed modifier remove farm:wind
 scoreboard players set @s claw 0
 scoreboard players set @s note 0
 scoreboard players set @s noted 0

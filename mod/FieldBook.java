@@ -92,6 +92,21 @@ public final class FieldBook {
         int sec=Math.max(0,v("time"));
         boolean day=phase==1, farmer=role==1;
         feedback(g,w,h,farmer,day);
+        int ev=v("event"),state=v("state"),radius=v("zone"),out=v("outside");
+        if(radius>0){
+            String where=Math.hypot(mc.player.getX()-.5,mc.player.getZ()-.5)<2.4?"В центре":headTo(0,0);
+            String msg=(out>0?"Тебя видно! Возврат через "+Math.max(0,5-out/20)+" с":"Кольцо • "+radius+" м")+"   "+where;
+            tile(g,w/2-106,h-70,212,18,out>0?ROSE:SUN);
+            label(g,msg,w/2-98,h-65,PAPER,196);
+        }else if(ev>=1 && ev<=3 && state<3){
+            String hint=switch(ev){case 1->"Ветер крепчает…";case 2->"Вдалеке звенят монеты…";default->"Мельница набирает ход…";};
+            String name=switch(ev){case 1->"Попутный ветер";case 2->"Ярмарка";default->"Быстрый ритм";};
+            String bonus=switch(ev){case 1->"Скорость +15%";case 2->farmer?"+2 монеты":day?"+1 сытость":"Талант обновлён";default->farmer?"Пауза вдвое короче":"Талант быстрее ×2";};
+            String msg=state==0?hint:state==1?name+" через "+v("eta")+" с":name+" • "+bonus;
+            int y=day?h-56:h-70;
+            tile(g,w/2-94,y,188,17,state==0?ICE:SUN);
+            label(g,msg,w/2-86,y+5,PAPER,172);
+        }
         int a=day?SUN:ICE;
         int x=w/2-39;
         tile(g,x,7,78,19,a);
@@ -140,6 +155,15 @@ public final class FieldBook {
             label(g,"♥ "+hp+"/"+cap,left+width-62,top+5,ROSE,58);
             bar(g,left+8,top+16,width-16,hp,cap,ROSE);
             String tip=farmer&&!equipped?"Выбери «Хутор»":farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0?"Пауза "+((v("cooldown")+1)/2)/10f+" с  •  ×"+v("flash"):"ПКМ • патроны ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"ЛКМ • удар  /  касание";
+            int[] door=Hunt.DOORS[Hunt.nearest(mc.player.getX(),mc.player.getZ())];
+            String dir=headTo(door[0],door[1]);
+            String status=v("hiding")>0?"Укрытие • "+((v("hiding")+19)/20)+" с   X • выйти":
+                v("hidecd")>0?(farmer?"Укрытие":"Поиск")+" через "+((v("hidecd")+19)/20)+" с":
+                v("spot")>0?(farmer?"X • спрятаться":"X • проверить"):
+                dir.equals("ПКМ")?"Вход с юга":"Укрытие • "+dir;
+            tile(g,left,top+62,width,17,MINT);
+            label(g,status,left+8,top+67,MINT,width-16);
+            if(v("hiding")>0)tip="Тихо… Тебя могут найти";
             label(g,tip,left+8,top+24,PAPER,width-16);
             if(farmer){
                 String shop=headTo(0,0);
@@ -160,7 +184,7 @@ public final class FieldBook {
     }
     private static boolean shopping(){
         int phase=v("phase");
-        return (phase==1 || phase==2) && v("role")==1;
+        return (phase==1 || phase==2) && v("role")==1 && v("hiding")==0;
     }
     @SubscribeEvent public static void inventory(ScreenEvent.Opening e){
         if(e.getNewScreen() instanceof AbstractContainerScreen<?> && farmMap())e.setCanceled(true);

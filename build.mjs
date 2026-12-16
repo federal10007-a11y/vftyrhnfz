@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {gunzipSync,gzipSync} from 'node:zlib';
-const base='Farm-0.2.3', world='Farm-0.6.0';
+const base='Farm-0.2.3', world='Farm-0.7.0';
 fs.mkdirSync('build',{recursive:true});
 const dir=fs.mkdtempSync(path.resolve('build/stage-'));
 function jar(...args){
@@ -12,7 +12,7 @@ function jar(...args){
 jar('xf',path.resolve(base+'.zip'));
 const original=path.join(dir,'mods','farm-masks-forge-1.21.1-0.2.3.jar');
 fs.renameSync(original,path.join(dir,'original.jar'));
-const mod='farm-masks-forge-1.21.1-0.6.0.jar';
+const mod='farm-masks-forge-1.21.1-0.7.0.jar';
 fs.copyFileSync(path.join('build',mod),path.join(dir,'mods',mod));
 const dest=path.join(dir,'saves',world);
 fs.renameSync(path.join(dir,'saves',base),dest);
@@ -27,7 +27,7 @@ if(offset<prefix.length || !old.endsWith('0.2.3')) throw Error('Unexpected level
 const pos=buf.indexOf(Buffer.from([3,0,6,...Buffer.from('SpawnZ')]));
 if(pos<0) throw Error('missing spawn');
 buf.writeInt32BE(97,pos+9);
-const name=Buffer.from('Чужой на ферме • 0.6.0');
+const name=Buffer.from('Чужой на ферме • 0.7.0');
 const out=path.join(dest,'region');
 fs.renameSync(out,path.join(dir,'old-region'));
 const generated=spawnSync(process.execPath,['valley.mjs',out,'--preview'],{stdio:'inherit'});
@@ -37,8 +37,9 @@ size.writeUInt16BE(name.length);
 fs.writeFileSync(data,gzipSync(Buffer.concat([buf.subarray(0,offset),size,name,buf.subarray(offset+2+len)])));
 fs.renameSync(path.join(dest,'datapacks','farm'),path.join(dir,'original-pack'));
 fs.cpSync('pack',path.join(dest,'datapacks','farm'),{recursive:true});
+fs.copyFileSync('ПРОВЕРКА.md',path.join(dir,'ПРОВЕРКА.md'));
 fs.copyFileSync('ИНСТРУКЦИЯ.txt',path.join(dir,'ИНСТРУКЦИЯ.txt'));
 if(spawnSync(process.execPath,['guide.mjs'],{stdio:'inherit'}).status!==0)throw Error('Map guide failed');
 fs.copyFileSync('Farm-map.html',path.join(dir,'Farm-map.html'));
-jar('cfM',path.resolve(world+'.zip'),'mods','saves','ИНСТРУКЦИЯ.txt','Farm-map.html');
+jar('cfM',path.resolve(world+'.zip'),'mods','saves','ИНСТРУКЦИЯ.txt','ПРОВЕРКА.md','Farm-map.html');
 console.log(world+'.zip');

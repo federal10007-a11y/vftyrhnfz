@@ -280,6 +280,23 @@ for(let x=-110;x<=110;x++)for(let z=-80;z<=106;z++)for(let y=64;y<=68;y++){
 function open(x,z){
  return ['air','short_grass','poppy','dandelion','cornflower','azure_bluet'].includes(block(x,64,z))&&!get(x,65,z)&&!get(x,66,z)&&block(x,63,z)!=='water';
 }
+// Same entrances as the server. Odd numbers mark hay, even numbers mark wardrobes.
+const hides=JSON.parse(fs.readFileSync('mod/Hunt.java','utf8').match(/DOORS=(.*);/)[1].replaceAll('{','[').replaceAll('}',']'));
+hides.forEach(([x,z],i)=>{
+ for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)
+  if(!open(x+dx,z+dz))throw Error('Blocked shelter '+i);
+ const bale=i%2===0;
+ box(x-1,64,z-1,x+1,65,z,bale?hay:trim);
+ box(x,64,z,x,65,z,'air');
+ put(x,63,z,'warped_planks');
+ put(x,63,z+1,'warped_planks');
+ box(x-1,66,z-1,x+1,66,z,bale?'yellow_terracotta':dark);
+ for(let d of [-1,1]){
+  put(x+d,67,z-1,bale?hay:'spruce_slab');
+  if(!bale)box(x+d,64,z,x+d,65,z,'stripped_spruce_log');
+ }
+ put(x,67,z,'soul_lantern');
+});
 const reach=new Set(), queue=[[0,16]];
 for(let i=0;i<queue.length;i++){
  const [x,z]=queue[i];
@@ -287,7 +304,8 @@ for(let i=0;i<queue.length;i++){
  reach.add(x+','+z);
  queue.push([x+1,z],[x-1,z],[x,z+1],[x,z-1]);
 }
-const must=[...tasks,[0,1],[0,-10],[-24,0],[24,0],[0,-16],[-46,-43],[26,-49],[81,-17],[83,42],[-79,-43],[-65,-46],[-23,27],[80,-47],[8,35]];
+for(const [x,z] of hides)if(get(x,64,z)||get(x,65,z))throw Error("Blocked seat");
+const must=[...hides.map(([x,z])=>[x,z+1]),[-12,0],[12,0],[0,-12],[0,12],...tasks,[0,1],[0,-10],[-24,0],[24,0],[0,-16],[-46,-43],[26,-49],[81,-17],[83,42],[-79,-43],[-65,-46],[-23,27],[80,-47],[8,35]];
 for(const at of must)if(!reach.has(at.join(',')))throw Error('Blocked path '+at);
 const spawns=[];
 const hubs=[[-50,35],[-78,-1],[-80,43],[-19,52],[-31,-8],[13,13],[25,-29],[78,18]];

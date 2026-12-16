@@ -46,3 +46,12 @@ execute if score #mode farm matches 2 if score #solo farm matches 1 run tellraw 
 execute as @a at @s run playsound block.bell.use master @s ~ ~ ~ 1 1
 execute as @a[tag=farmer] run attribute @s minecraft:generic.scale modifier add farm:farmer 0 add_value
 execute as @a[tag=farmer] run function farm:gear
+
+scoreboard players set #zone farm 0
+scoreboard players set #eventstate farm 0
+execute store result score #event farm run random value 1..3
+execute store result score #ratio farm run random value 35..75
+function farm:event_plan
+execute if score #event farm matches 1 run tellraw @a {"text":"Ветер крепчает…","color":"aqua"}
+execute if score #event farm matches 2 run tellraw @a {"text":"Вдалеке звенят монеты…","color":"gold"}
+execute if score #event farm matches 3 run tellraw @a {"text":"Мельница крутится всё быстрее…","color":"green"}

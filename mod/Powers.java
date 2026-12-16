@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 
 
 public final class Powers {
-    private static void run(Entity e,String cmd){
+    static void run(Entity e,String cmd){
         e.getServer().getCommands().performPrefixedCommand(e.createCommandSourceStack().withPermission(2).withSuppressedOutput(),cmd);
     }
     static void hint(ServerPlayer p,String s){p.displayClientMessage(Component.literal(s),true);}
@@ -60,7 +60,7 @@ public final class Powers {
         boolean guarded=false,blocked=false;
         var front=Vec3.directionFromRotation(0,p.getYRot());
         for(var other:p.serverLevel().players()){
-            if(!tag(other,"farmer")||other.isSpectator())continue;
+            if(!tag(other,"farmer")||tag(other,"sheltered")||other.isSpectator())continue;
             var delta=other.position().subtract(p.position());
             double d=delta.horizontalDistanceSqr();
             if(Math.abs(delta.y)>1.25 || d>2.45*2.45)continue;
@@ -127,7 +127,7 @@ public final class Powers {
             if(!p.level().noCollision(p,p.getBoundingBox().move(next.subtract(p.position()))))break;
             pos=next;
             if(dash){
-                for(var other:p.serverLevel().players())if(tag(other,"farmer")&&other.distanceToSqr(pos)<2.8 && score(other,"safe")==0 && clear(p,pos,other)){
+                for(var other:p.serverLevel().players())if(tag(other,"farmer")&&!tag(other,"sheltered")&&other.distanceToSqr(pos)<2.8 && score(other,"safe")==0 && clear(p,pos,other)){
                     strike(p,other);return pos;
                 }
             }
@@ -226,8 +226,13 @@ public final class Powers {
         int action=score(p,"power");
         if(action!=0)set(p,"power",0);
         if(p.isSpectator()||phase<1||phase>2)return;
-        if(role==1)farmer(p,phase==1,action);
+        if(role==1&&!tag(p,"sheltered"))farmer(p,phase==1,action);
         if(role==2){
+            if(phase==2 && tag(p,"repelled")){
+                if(score(p,"feast")>0)set(p,"feast",0);
+                return;
+            }
+            if(phase==2 && score(p,"outside")>0 && score(p,"breed")==5)action=0;
             monster(p,phase==1,action);
             if(phase==2 && !tag(p,"repelled"))contact(p,action==5);
         }

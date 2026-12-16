@@ -13,6 +13,52 @@ final class BreedTest {
         command("execute as "+p.getScoreboardName()+" run trigger power set "+n);
         syncAction.accept(p);tick(1);
     }
+    static void hunt(ServerPlayer monster){
+        var f=server.getPlayerList().getPlayers().stream().filter(e->e.getTags().contains("farmer")).findFirst().orElseThrow();
+        check(score("eventstate")==0 && score("due")>=2640 && score("due")<=3840,"early night reschedule");
+        command("tp @a[tag=farmer] -10.5 64 8.5");
+        command("scoreboard players set @a[tag=farmer] safe 0");
+        command("execute as @a[tag=farmer] run trigger coverkey set 1");
+        syncAction.accept(f);
+        check(value(f,"hiding")==240 && f.getTags().contains("sheltered"),"hide in hay");
+        int hp=value(f,"lives");
+        monster.teleportTo(-10.5,64,7.85);
+        tick(1);
+        check(value(f,"lives")==hp,"sheltered from contact");
+        command("execute as @a[tag=beast] run trigger coverkey set 1");
+        syncAction.accept(monster);
+        check(value(f,"lives")==hp-7 && value(f,"hidecd")==400 && !f.getTags().contains("sheltered"),"search and cooldown");
+        command("tp @a[tag=beast] -25.5 64 8.5");
+        command("tp @a[tag=farmer] 11.5 64 9.5");
+        tick(1);
+        command("execute as @a[tag=farmer] run trigger coverkey set 1");
+        syncAction.accept(f);
+        check(value(f,"hiding")==0,"cannot instantly hide");
+        command("scoreboard players set @a hidecd 0");tick(1);
+        command("execute as @a[tag=farmer] run trigger coverkey set 1");
+        syncAction.accept(f);
+        check(value(f,"cover")==2,"wardrobe");
+        for(int i=0;i<240;i++)syncAction.accept(f);
+        check(value(f,"hidecd")==400 && value(f,"hiding")==0,"timeout");
+        command("scoreboard players set #event farm 2");
+        command("scoreboard players operation #clock farm = #warn farm");
+        int coins=value(f,"coins");
+        tick(1);check(score("eventstate")==1,"five second warning");
+        command("scoreboard players operation #clock farm = #due farm");
+        tick(2);check(score("eventstate")==2 && value(f,"coins")==coins+2,"event once");
+        command("scoreboard players set #clock farm 1601");tick(1);
+        check(score("zone")==132 && score("eventstate")==3,"bell");
+        command("scoreboard players set #clock farm 251");tick(1);
+        check(score("zone")==29,"shrinking ring");
+        command("scoreboard players set #clock farm 101");tick(1);
+        check(score("zone")==18,"last five seconds in plaza");
+        command("tp @a[tag=farmer] 70.5 64 0.5");
+        syncAction.accept(f);check(value(f,"outside")==1,"border warning");
+        command("scoreboard players set @a[tag=farmer] outside 99");
+        syncAction.accept(f);
+        check(value(f,"outside")==0 && f.distanceToSqr(.5,64,.5)<225,"safe return");
+        System.out.println("PASS: hay, wardrobe, search, immunity, timeout, night event, ring and safe return");
+    }
     static void test(){
         for(int id=1;id<=5;id++){
             command("execute as @a run trigger pick set "+id);tick(1);
@@ -42,10 +88,24 @@ final class BreedTest {
                 for(int j=0;j<40;j++)syncAction.accept(p);
                 check(!p.getTags().contains("veiled"),"restored model");
             }
+            if(id==3 || id==4){
+                check(score("due")>=2940 && score("due")<=6300,"day event window");
+                command("scoreboard players set #event farm "+(id==3?1:3));
+                command("scoreboard players operation #clock farm = #due farm");
+                int remaining=value(p,"skillcd");
+                tick(1);
+                check(score("eventstate")==2,"day event");
+                if(id==3)check(p.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(ResourceLocation.fromNamespaceAndPath("farm","wind")),"wind bonus");
+                else check(value(p,"skillcd")==remaining-2,"fast rhythm");
+            }
             command("scoreboard players set @a[tag=beast] food 10");
             command("execute as @a[tag=beast] run trigger awaken");tick(1);
             int cap=new int[]{0,20,20,18,28,20}[id];
             check(score("phase")==2 && value(p,"hpmax")==cap,"full night "+id);
+            if(id==3 || id==4){
+                check(score("eventstate")==3 && !p.getAttribute(Attributes.MOVEMENT_SPEED).hasModifier(ResourceLocation.fromNamespaceAndPath("farm","wind")),"one event and wind reset");
+                System.out.println("PASS: day event, cleanup, no night repeat "+id);
+            }
             verifyHealth.accept(p,cap);
             check(p.getAttribute(Attributes.SCALE).hasModifier(ResourceLocation.fromNamespaceAndPath("farm","form_"+id)),"render sync "+id);
             p.teleportTo(.5,64,16.5);p.setYRot(0);p.yHeadRot=0;
@@ -90,6 +150,7 @@ final class BreedTest {
             }
             if(id==5)check(p.getTags().contains("veiled"),"night veil");
             check(value(p,"skillcd")>0,"night ability "+id);
+            if(id==1)hunt(p);
             command("function farm:finish");tick(120);settle.run();
             check(!farm.Mask.night(p)&&!p.getTags().contains("veiled"),"round reset");
             System.out.println("PASS: class "+id+" day, night and cleanup");

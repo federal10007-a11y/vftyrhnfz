@@ -1,3 +1,9 @@
+scoreboard objectives add cover dummy
+scoreboard objectives add hiding dummy
+scoreboard objectives add hidecd dummy
+scoreboard objectives add outside dummy
+scoreboard objectives add spot dummy
+scoreboard objectives add coverkey trigger
 scoreboard objectives add farm_job trigger
 scoreboard objectives add claw dummy
 scoreboard objectives add note dummy

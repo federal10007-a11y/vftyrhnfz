@@ -83,7 +83,7 @@ public final class Stage {
         boolean hay=false,show=false;
         if(e instanceof Player p){
             if(p.isSpectator())return false;
-            if(has(p,"veil"))return true;
+            if(has(p,"veil")||has(p,"shelter"))return true;
             if(has(p,"farmer") && FarmRules.gear(p.getMainHandItem())){
                 st.pushPose();st.translate(x,y+1.07,z);
                 st.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt,p.yBodyRotO,p.yBodyRot)));
@@ -170,6 +170,7 @@ public final class Stage {
         st.scale(.032f,.032f,.032f);
     }
     public static boolean hands(Player p,float pt,PoseStack st,MultiBufferSource buffers,int light){
+        if(has(p,"shelter"))return true;
         if(p.isSpectator() || !FarmRules.gear(p.getMainHandItem()) || (!has(p,"farmer") && !(FieldBook.v("role")==1 &&
             (FieldBook.v("phase")==1 || FieldBook.v("phase")==2))))return false;
         st.pushPose();handPose(st,p.tickCount+pt);

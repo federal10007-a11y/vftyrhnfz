@@ -42,3 +42,12 @@ title @a[tag=farmer] subtitle {"text":"2 секунды форы • ПКМ по
 title @a title {"text":"НОЧЬ","color":"dark_purple","bold":true}
 execute as @a at @s run playsound entity.wolf.howl master @s ~ ~ ~ 0.8 1
 execute if score #mode farm matches 3 run function farm:turn/solo
+
+scoreboard players set #three farm 3
+scoreboard players operation #third farm = #clock farm
+scoreboard players operation #third farm /= #three farm
+scoreboard players operation #closing farm = #third farm
+scoreboard players remove #closing farm 100
+execute if score #eventstate farm matches 2 run function farm:event_end
+execute if score #eventstate farm matches ..1 store result score #ratio farm run random value 55..80
+execute if score #eventstate farm matches ..1 run function farm:event_plan

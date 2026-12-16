@@ -27,7 +27,7 @@ public final class FarmRound {
     public static final int[] COST={1,4,3};
     public static final String[] INFO={"Для текущей фазы","Поглотит первый удар","Быстрый бег ночью"};
     public static final String UI="farm_ui";
-    public static final String[] FIELDS={"phase","role","time","food","cap","wait","flash","cooldown","lives","hpmax","coins","vest","boots","safe","order","done","parcel","mode","ready","bite","lit","reason","exposed","solo","breed","wish","skillcd","growcd","dye","hidden","hay","feast","meals","stun","claw","note","noted","job0","job1","job2","round"};
+    public static final String[] FIELDS={"phase","role","time","food","cap","wait","flash","cooldown","lives","hpmax","coins","vest","boots","safe","order","done","parcel","mode","ready","bite","lit","reason","exposed","solo","breed","wish","skillcd","growcd","dye","hidden","hay","feast","meals","stun","claw","note","noted","job0","job1","job2","round","hiding","hidecd","spot","outside","zone","event","state","eta"};
     private static final Map<ServerPlayer,FarmRound> rounds=new WeakHashMap<>();
     private final int[] previous=new int[FIELDS.length];
     private final int[] boards=new int[3];
@@ -120,13 +120,14 @@ public final class FarmRound {
                 break;
             }
         }
+        if(phase==2 && role>0 && !p.isSpectator() && board.getObjective("coverkey")!=null)Hunt.tick(p,role);
         if(board.getObjective("power")!=null)Powers.update(p,phase,role);
         int request=score(p,"farm_job");
         if(request!=0)set(p,"farm_job",0);
         int buy=score(p,"farm_buy");
         if(buy!=0)set(p,"farm_buy",0);
         if((phase==1 || phase==2) && role==1 && !p.isSpectator()){
-            if(buy>0)r.buy(p,buy-1);
+            if(buy>0 && score(p,"cover")==0)r.buy(p,buy-1);
             if(phase==1 && request>0)r.work(p,request);
         }
         int[] values={phase,role,global(p,"sec"),score(p,"food"),global(p,"max"),score(p,"waitsec"),
@@ -134,7 +135,9 @@ public final class FarmRound {
             score(p,"vest"),score(p,"boots"),score(p,"safe"),r.order,r.done,r.parcel,
             global(p,"mode"),global(p,"ready"),score(p,"bite"),global(p,"lit"),global(p,"reason"),score(p,"exposed"),global(p,"solo"),
             score(p,"breed"),score(p,"wish"),score(p,"skillcd"),score(p,"growcd"),score(p,"dye"),score(p,"hidden"),score(p,"hay"),score(p,"feast"),score(p,"meals"),
-            score(p,"stunned"),score(p,"claw"),score(p,"note"),score(p,"noted"),r.boards[0],r.boards[1],r.boards[2],id};
+            score(p,"stunned"),score(p,"claw"),score(p,"note"),score(p,"noted"),r.boards[0],r.boards[1],r.boards[2],id,
+            score(p,"hiding"),score(p,"hidecd"),score(p,"spot"),score(p,"outside"),global(p,"zone"),
+            global(p,"event"),global(p,"eventstate"),(global(p,"clock")-global(p,global(p,"eventstate")==1?"due":"end")+19)/20};
         for(int i=0;i<values.length;i++)if(r.previous[i]!=values[i]){
             p.connection.send(new ClientboundSetScorePacket(FIELDS[i],UI,values[i],Optional.empty(),Optional.empty()));
             r.previous[i]=values[i];

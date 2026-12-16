@@ -71,6 +71,7 @@ public final class Bestiary extends Screen {
     @SubscribeEvent public static void key(InputEvent.Key e){
         Minecraft mc=Minecraft.getInstance();
         if(e.getAction()!=GLFW.GLFW_PRESS || mc.screen!=null || mc.player==null || !farmMap() || mc.player.isSpectator())return;
+        if(e.getKey()==GLFW.GLFW_KEY_X && v("phase")==2){send("coverkey",1);return;}
         if(e.getKey()==GLFW.GLFW_KEY_H){FieldBook.toggleSize();return;}
         if(e.getKey()==GLFW.GLFW_KEY_B && v("phase")==0){mc.setScreen(new Bestiary());return;}
         if(v("role")!=2 || (v("phase")!=1&&v("phase")!=2))return;
@@ -84,6 +85,7 @@ public final class Bestiary extends Screen {
         boolean right=e.getButton()==1;
         if(!right&&e.getButton()!=0)return;
         if(v("role")==1){
+            if(v("hiding")>0){e.setCanceled(true);return;}
             if(right&&mc.crosshairPickEntity instanceof net.minecraft.world.entity.npc.Villager vendor){
                 if(v("parcel")!=0&&vendor.getName().getString().equals("Марта"))send("farm_job",200000);
                 return;
