@@ -260,9 +260,12 @@ for(const [x,z,c] of [[-5,91,'lime'],[0,91,'purple'],[5,91,'light_blue'],[-6,97,
 for(let x=-11;x<=11;x+=2)put(x,67,87,'sea_lantern');
 // Individual stations. Paths lead directly to the painted work mats.
 const tasks=[[-46,-32],[-78,-6],[-48,30],[-78,37],[-19,50],[81,-6],[29,-2],[27,40],[26,-38]];
-for(const [x,z] of tasks){
+for(const [index,[x,z]] of tasks.entries()){
  box(x-1,63,z-1,x+1,63,z+1,'yellow_terracotta');put(x,63,z,'honeycomb_block');
  box(x-1,64,z-1,x+1,66,z+1,'air');
+ const props=['hay_block','cauldron','white_wool','composter','hay_block','smithing_table','hay_block','composter','spruce_log'];
+ const side=['spruce_slab','white_concrete','light_gray_wool','carved_pumpkin','oak_slab','stone_bricks','yellow_wool','pumpkin','stripped_spruce_log'];
+ put(x,64,z-1,props[index]);put(x-1,64,z-1,side[index]);put(x+1,64,z-1,side[index]);
  box(x+2,64,z,x+2,65,z,fence);put(x+2,66,z,lamp);
 }
 for(let x=-110;x<=110;x++)for(let z=-80;z<=106;z++)for(let y=64;y<=68;y++){

@@ -10,10 +10,37 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod("farmcheck")
 public final class ForgeCheck {
+    static void pawView(java.util.zip.ZipFile jar) throws Exception {
+        String[] model={"","mimic","glutton","sprinter","heavy","mirage"};
+        for(int i=-3;i<model.length;i++){
+            int id=Math.max(i,0);
+            float[][] cubes=null;
+            if(id==0)cubes=farm.Stage.handBoxes(-i);
+            else try(var in=jar.getInputStream(jar.getEntry("assets/farm_masks/"+model[id]+".json"))){
+                var bones=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonArray();
+                for(var b:bones)if("arm1".equals(b.getAsJsonObject().get("name").getAsString()))
+                    cubes=new com.google.gson.Gson().fromJson(b.getAsJsonObject().get("cubes"),float[][].class);
+            }
+            DuoTest.check(cubes!=null,"missing paw "+i);
+            for(int side:new int[]{-1,1})for(int pose=0;pose<3;pose++){
+                var stack=new com.mojang.blaze3d.vertex.PoseStack();
+                farm.Stage.pawPose(stack,side,id,pose==1?1:0,pose==2?1:0,0);
+                int seen=0;
+                for(float[] c:cubes){
+                    var v=new org.joml.Vector3f(c[9],c[10],c[11]);
+                    stack.last().pose().transformPosition(v);
+                    if(v.z<-.05 && Math.abs(v.y)<-.7f*v.z && Math.abs(v.x)<-1.23f*v.z)seen++;
+                }
+                DuoTest.check(seen>=2,"paw outside frame "+i+"/"+pose);
+            }
+        }
+        System.out.println("PASS: four animal and five monster hands, both sides, idle, reach and eat");
+    }
     static void handView() throws Exception {
         // Check the packaged mesh at both extremes of the idle animation.
         try (var jar=new java.util.zip.ZipFile("mods/farm-masks-forge-1.21.1-"+ModList.get().getModContainerById("farm_masks").orElseThrow().getModInfo().getVersion()+".jar");
              var input=jar.getInputStream(jar.getEntry("assets/farm_masks/khutor.json"))){
+            pawView(jar);
             var model=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(input)).getAsJsonArray();
             for(float t:new float[]{9.82f,29.45f}){
                 var stack=new com.mojang.blaze3d.vertex.PoseStack();
@@ -49,7 +76,7 @@ public final class ForgeCheck {
                 .farmcheckPlayers().add(player);
             Class.forName("net.minecraft.client.gui.Gui",false,ForgeCheck.class.getClassLoader());
             Class.forName("farm.FieldBook$Store",false,ForgeCheck.class.getClassLoader());
-            for(String cl:new String[]{"farm.Bestiary","farm.Stage","net.minecraft.client.renderer.entity.EntityRenderDispatcher","net.minecraft.client.renderer.ItemInHandRenderer"}) Class.forName(cl,false,ForgeCheck.class.getClassLoader());
+            for(String cl:new String[]{"farm.Bestiary","farm.WorkTable","farm.Stage","net.minecraft.client.renderer.entity.EntityRenderDispatcher","net.minecraft.client.renderer.ItemInHandRenderer"}) Class.forName(cl,false,ForgeCheck.class.getClassLoader());
             DuoTest.contactTick=()->DuoTest.server.getPlayerList().getPlayers().forEach(p->farm.Powers.contact(p,false));
             handView();
             DuoTest.syncAction=farm.FarmRound::tick;

@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.5.0";
+    static final String WORLD="Farm-0.6.0";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -139,6 +139,7 @@ public class DuoTest {
         check(score("phase")==3 && score("result")==2,"monster wins");
         tick(120);settle.run();
         check(score("phase")==0,"back to lobby");
+        check(farmer.getInventory().getItem(0).isEmpty(),"gear cleanup");
         host.teleportTo(-4.5,68,91.5);
         tick(40);
         check(score("phase")==1 && count("beast")==1 && count("farmer")==1,"restart");

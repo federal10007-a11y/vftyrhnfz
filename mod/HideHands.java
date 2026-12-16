@@ -17,6 +17,8 @@ abstract class HideHands {
     private void farmHands(float partialTick, PoseStack stack, MultiBufferSource.BufferSource buffers,
                            LocalPlayer player, int light, CallbackInfo callback) {
         if (Mask.of(player) != null || Mask.night(player)) {
+            farm.Stage.paws(player,partialTick,stack,buffers,light);
+            buffers.endBatch();
             callback.cancel();
         } else if (farm.Stage.hands(player,partialTick,stack,buffers,light)) {
             // Cancelling skips vanilla's endBatch while the hand projection is active.

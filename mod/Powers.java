@@ -74,7 +74,7 @@ public final class Powers {
             note(p,guarded?5:blocked?6:7);
     }
     static void farmer(ServerPlayer p,boolean day,int action){
-        if(action!=3 && action!=4)return;
+        if(!FarmRules.gear(p.getMainHandItem()) || (action!=3 && action!=4))return;
         boolean paint=action==4;
         if(paint&&!day || score(p,"cooldown")>0)return;
         String pool=paint?"dye":"flash";

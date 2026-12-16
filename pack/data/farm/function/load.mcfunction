@@ -1,3 +1,4 @@
+scoreboard objectives add farm_job trigger
 scoreboard objectives add claw dummy
 scoreboard objectives add note dummy
 scoreboard objectives add noted dummy

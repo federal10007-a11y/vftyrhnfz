@@ -10,6 +10,16 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid="farm_masks")
 public final class FarmRules {
+    public static boolean gear(net.minecraft.world.item.ItemStack stack){
+        var model=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA);
+        return stack.is(net.minecraft.world.item.Items.STICK)&&model!=null&&model.value()==604017;
+    }
+    @SubscribeEvent public static void keep(net.minecraftforge.event.entity.item.ItemTossEvent e){
+        var p=e.getPlayer();
+        if(!onFarm(p)||!gear(e.getEntity().getItem()))return;
+        e.setCanceled(true);
+        if(!p.level().isClientSide)p.getInventory().add(e.getEntity().getItem().copy());
+    }
     private static boolean onFarm(Entity e){
         return e.level().getScoreboard().getObjective(FarmRound.UI)!=null;
     }

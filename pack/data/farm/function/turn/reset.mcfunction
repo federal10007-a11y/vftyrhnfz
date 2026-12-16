@@ -34,3 +34,5 @@ attribute @s minecraft:generic.movement_speed modifier remove farm:breed
 scoreboard players set @s power 0
 tag @s remove veiled
 attribute @s minecraft:generic.scale modifier remove farm:farmer
+clear @s minecraft:stick[minecraft:custom_model_data=604017]
+scoreboard players set @s farm_job 0

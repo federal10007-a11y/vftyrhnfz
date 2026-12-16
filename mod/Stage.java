@@ -84,7 +84,7 @@ public final class Stage {
         if(e instanceof Player p){
             if(p.isSpectator())return false;
             if(has(p,"veil"))return true;
-            if(has(p,"farmer")){
+            if(has(p,"farmer") && FarmRules.gear(p.getMainHandItem())){
                 st.pushPose();st.translate(x,y+1.07,z);
                 st.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt,p.yBodyRotO,p.yBodyRot)));
                 st.translate(-.31,0,.37);
@@ -111,6 +111,58 @@ public final class Stage {
         draw(id,st,buffers,light,t,swing,look,pitch,hay,strike);
         st.popPose();return true;
     }
+    // Wrist pivots in Blockbench units. Use the same hand geometry and texture as F5.
+    private static final float[][] WRIST={{},{9,5,3,.035f},{14,12,7,.022f},{5.5f,2,11,.036f},{18,15,8,.018f},{15,20,6,.035f}};
+    private static float[] box(int tile,float x,float y,float z,float w,float h,float d){
+        float u=tile%8*16,v=tile/8*16;
+        return new float[]{x-w/2,y-h/2,z-d/2,x+w/2,y+h/2,z+d/2,0,0,0,x,y,z,u,v,u+16,v+16};
+    }
+    private static final float[][][] PAWS={
+        {box(6,0,-1,3,5,5,9),box(7,0,1,2,5.4f,2,6),box(5,0,0,-2,4,4,3),box(2,0,0,-4,4,3.8f,2)},
+        {box(2,0,0,2,5,5,10),box(7,0,.4f,2,5.2f,4.6f,3),box(6,.9f,.8f,-2,3.3f,3.5f,2),box(1,0,0,-4,5.2f,4.6f,2)},
+        {box(16,0,0,3,5,5,10),box(17,0,.4f,-1,5.2f,4.6f,4),box(14,-1.3f,0,-4,2.4f,4,2),box(14,1.3f,0,-4,2.4f,4,2)},
+        {box(6,0,0,2,5,3,9),box(7,0,1,1,5.5f,2,7),box(7,-2,0,-3,1.8f,1.8f,5),box(6,0,0,-3,1.8f,2,7),box(7,2,0,-3,1.8f,1.8f,4)}
+    };
+    public static void pawPose(PoseStack st,int side,int id,float hit,float eat,float bob){
+        st.translate(side*(.315-.16*hit-.14*eat),-.235+bob+.145*hit+.096*eat,-.63-.23*hit+.09*eat);
+        st.mulPose(Axis.YP.rotationDegrees(side*(19+16*hit)));
+        st.mulPose(Axis.ZP.rotationDegrees(side*(-13+eat*21-hit*16)));
+        if(id==0){
+            st.mulPose(Axis.XP.rotationDegrees(26+eat*13));
+            st.scale(side*.033f,.033f,.033f);
+        }else{
+            float[] a=WRIST[id];
+            st.mulPose(Axis.XP.rotationDegrees(id==1?115:id==5?126:154));
+            st.scale(side*a[3],a[3],a[3]);
+            st.translate(-a[0],-a[1],-a[2]);
+        }
+    }
+    public static float[][] handBoxes(int animal){return PAWS[animal];}
+    public static void paws(Player p,float pt,PoseStack st,MultiBufferSource buffers,int light){
+        if(p.isSpectator()||has(p,"veil"))return;
+        Mask animal=Mask.of(p);
+        int id=1;
+        if(animal==null)for(int i=2;i<=5;i++)if(has(p,"form_"+i))id=i;
+        var mesh=model(id);var out=buffers.getBuffer(RenderType.entityCutoutNoCull(mesh.texture));
+        float t=p.tickCount+pt;
+        float walk=Mth.sin(p.walkAnimation.position(pt)*.7f)*p.walkAnimation.speed(pt);
+        int bite=FieldBook.v("bite"),feast=FieldBook.v("feast"),claw=FieldBook.v("claw");
+        float eat=(bite>0||feast>0)?.62f+.38f*Mth.sin(t*1.35f):0;
+        float reach=Math.max(Mth.sin(p.getAttackAnim(pt)*Mth.PI),claw>0?Mth.sin((10-claw+pt)*.31416f):0);
+        for(int side=-1;side<=1;side+=2){
+            float hit=side==1?reach:0;
+            float bob=side*walk*.024f+.008f*Mth.sin(t*.14f+side);
+            st.pushPose();
+            pawPose(st,side,animal==null?id:0,hit,eat,bob);
+            if(animal!=null){
+                for(float[] c:PAWS[animal.ordinal()])cube(st,out,c,light);
+            }else{
+                for(Bone bone:mesh.bones)if(bone.name.equals("arm1"))
+                    for(float[] c:bone.cubes)cube(st,out,c,light);
+            }
+            st.popPose();
+        }
+    }
     public static void handPose(PoseStack st,float time){
         st.translate(.29,-.245+.009*Mth.sin(time*.16f),-.62);
         st.mulPose(Axis.YP.rotationDegrees(195));
@@ -118,7 +170,7 @@ public final class Stage {
         st.scale(.032f,.032f,.032f);
     }
     public static boolean hands(Player p,float pt,PoseStack st,MultiBufferSource buffers,int light){
-        if(p.isSpectator() || (!has(p,"farmer") && !(FieldBook.v("role")==1 &&
+        if(p.isSpectator() || !FarmRules.gear(p.getMainHandItem()) || (!has(p,"farmer") && !(FieldBook.v("role")==1 &&
             (FieldBook.v("phase")==1 || FieldBook.v("phase")==2))))return false;
         st.pushPose();handPose(st,p.tickCount+pt);
         draw(6,st,buffers,light,0,0,0,0,false,0);

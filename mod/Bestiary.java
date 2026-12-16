@@ -84,7 +84,15 @@ public final class Bestiary extends Screen {
         boolean right=e.getButton()==1;
         if(!right&&e.getButton()!=0)return;
         if(v("role")==1){
-            if(right&&mc.crosshairPickEntity instanceof net.minecraft.world.entity.npc.Villager)return;
+            if(right&&mc.crosshairPickEntity instanceof net.minecraft.world.entity.npc.Villager vendor){
+                if(v("parcel")!=0&&vendor.getName().getString().equals("Марта"))send("farm_job",200000);
+                return;
+            }
+            if(!FarmRules.gear(mc.player.getMainHandItem())){
+                e.setCanceled(true);
+                if(right&&v("phase")==1&&mc.player.getMainHandItem().isEmpty())WorkTable.open();
+                return;
+            }
             e.setCanceled(true);
             if(right||v("phase")==1)send("power",right?3:4);
         }else if(v("role")==2){

@@ -51,7 +51,7 @@ public final class FieldBook {
     static String headTo(int x,int z){
         var p=Minecraft.getInstance().player;
         double dx=x+.5-p.getX(),dz=z+.5-p.getZ(),d=Math.hypot(dx,dz);
-        if(d<=2.3)return "Shift";
+        if(d<=2.3)return "ПКМ";
         int dir=Math.floorMod((int)Math.round((Math.toDegrees(Math.atan2(-dx,dz))-p.getYRot())/45),8);
         return new String[]{"↑","↗","→","↘","↓","↙","←","↖"}[dir]+" "+Math.round(d)+" м";
     }
@@ -100,26 +100,29 @@ public final class FieldBook {
         tile(g,left,top,width,day?29:36,farmer?MINT:ROSE);
         label(g,farmer?"ФЕРМЕР":Bestiary.N[Math.clamp(v("breed"),0,5)],left+8,top+5,farmer?MINT:ROSE,60);
         if(!farmer){int ty=top+(day?94:40);tile(g,left,ty,width,19,ICE);label(g,Bestiary.talent(day),left+8,ty+5,PAPER,width-15);}
+        boolean equipped=FarmRules.gear(mc.player.getMainHandItem());
         if(day && farmer){
             label(g,v("coins")+" мон.",left+width-49,top+5,SUN,45);
-            label(g,"ПКМ ×"+v("flash")+"    ЛКМ  краска ×"+v("dye"),left+8,top+17,PAPER,width-14);
+            label(g,!equipped?"Свободные руки • ПКМ у места": "ПКМ ×"+v("flash")+"    ЛКМ  краска ×"+v("dye"),left+8,top+17,PAPER,width-14);
             int y=top+32;
             for(int i=0;i<3;i++){
                 var j=JOBS[job(v("order"),i)];
-                boolean done=(v("done")&(1<<i))!=0, carry=(v("parcel")&(1<<i))!=0, active=v("working")==i+1;
+                boolean done=(v("done")&(1<<i))!=0, carry=(v("parcel")&(1<<i))!=0, active=!done&&!carry&&WorkTable.near(job(v("order"),i));
                 String dir=headTo(carry?0:j.x(),carry?0:j.z());
                 int c=done?MINT:active?ICE:SUN;
                 tile(g,left,y,width,25,c);
                 label(g,(carry?"В лавку • ":"")+j.name(),left+8,y+4,done?SOFT:PAPER,width-56);
                 label(g,done?"Готово":dir,left+width-44,y+4,c,40);
-                if(active)bar(g,left+8,y+17,width-16,v("progress"),carry?20:j.work(),ICE);
-                else label(g,done?"Оплачено":("+"+j.reward()+" мон.   "+(carry?"Сдай заказ":j.deliver()?"В лавку":"Держи Shift")),left+8,y+14,done?MINT:SOFT,width-14);
+                int k=job(v("order"),i);
+                int progress=Chores.progress(k,Chores.seed(v("order"),k,v("round")),v("job"+i));
+                String next=active?(equipped?"Выбери пустой слот":"ПКМ • начать"):carry?"ПКМ по Марте":progress+" / "+Chores.total(k);
+                label(g,done?"Оплачено":"+"+j.reward()+" мон.   "+next,left+8,y+14,done?MINT:active?ICE:SOFT,width-14);
                 y+=28;
             }
             int right=w-113;
             tile(g,right,top,106,30,SUN);
             String shop=headTo(0,0);
-            label(g,"ЛАВКА   "+(shop.equals("Shift")?"ПКМ":shop),right+8,top+5,SUN,94);
+            label(g,"ЛАВКА   "+(shop),right+8,top+5,SUN,94);
             label(g,"Патроны и защита",right+8,top+17,PAPER,94);
             if(v("mode")==2 && v("solo")==1)label(g,"Маяки  "+v("lit")+"/3",right+8,top+37,SUN,90);
         }else if(day){
@@ -136,12 +139,12 @@ public final class FieldBook {
             int hp=v("lives"),cap=v("hpmax");
             label(g,"♥ "+hp+"/"+cap,left+width-62,top+5,ROSE,58);
             bar(g,left+8,top+16,width-16,hp,cap,ROSE);
-            String tip=farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0?"Пауза "+((v("cooldown")+1)/2)/10f+" с  •  ×"+v("flash"):"ПКМ • патроны ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"ЛКМ • удар  /  касание";
+            String tip=farmer&&!equipped?"Выбери «Хутор»":farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0?"Пауза "+((v("cooldown")+1)/2)/10f+" с  •  ×"+v("flash"):"ПКМ • патроны ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"ЛКМ • удар  /  касание";
             label(g,tip,left+8,top+24,PAPER,width-16);
             if(farmer){
                 String shop=headTo(0,0);
                 tile(g,w-113,top,106,30,ICE);
-                label(g,"ЛАВКА   "+(shop.equals("Shift")?"ПКМ":shop),w-105,top+5,ICE,94);
+                label(g,"ЛАВКА   "+(shop),w-105,top+5,ICE,94);
                 label(g,v("coins")+" мон. • открыто",w-105,top+17,PAPER,94);
             }
             if(farmer && (v("safe")>0||v("vest")>0||v("boots")>0)){

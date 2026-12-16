@@ -14,16 +14,29 @@ final class EconomyTest {
         var b=p.getScoreboard();
         return b.getPlayerScoreInfo(p,b.getObjective(key)).value();
     }
-    private static void waitAt(ServerPlayer p,int x,int z,int ticks){
-        p.teleportTo(x+.5,64,z+.5);p.setShiftKeyDown(true);
-        for(int i=0;i<ticks;i++)farm.FarmRound.tick(p);
-        p.setShiftKeyDown(false);farm.FarmRound.tick(p);
+    static void input(ServerPlayer p,int n){
+        command("execute as "+p.getScoreboardName()+" run trigger farm_job set "+n);
+        farm.FarmRound.tick(p);DuoTest.tick(1);
     }
     static void buy(ServerPlayer p,int item){
         command("execute as "+p.getScoreboardName()+" run trigger farm_buy set "+item);
         farm.FarmRound.tick(p);DuoTest.tick(1);
     }
+    static void puzzles(){
+        for(int k=0;k<9;k++)for(int seed=0;seed<997;seed++){
+            int state=0;
+            for(int n=0;n<12 && farm.Chores.progress(k,seed,state)<farm.Chores.total(k);n++){
+                int next=state;
+                for(int i=0;i<12 && state==next;i++)next=farm.Chores.advance(k,seed,state,i);
+                check(next!=state,"blocked board "+k+" seed "+seed);
+                state=next;
+            }
+            check(farm.Chores.progress(k,seed,state)==farm.Chores.total(k),"unfinished board "+k);
+        }
+        System.out.println("PASS: all 8973 seeded task boards");
+    }
     static void run(){
+        if(tested.isEmpty())puzzles();
         var farmers=server.getPlayerList().getPlayers().stream().filter(p->p.getTags().contains("farmer")).toList();
         var orders=new HashSet<Integer>();
         for(var p:farmers){
@@ -32,21 +45,41 @@ final class EconomyTest {
             check(points(p,"coins")==0 && points(p,"vest")==0 && points(p,"boots")==0,"no carryover");
             p.teleportTo(.5,64,.5);
             buy(p,1);check(points(p,"flash")==3,"no free purchase");
+            check(farm.FarmRules.gear(p.getInventory().getItem(0)),"hotbar item");
+            p.getInventory().selected=1;
+            command("execute as "+p.getScoreboardName()+" run trigger power set 3");
+            farm.FarmRound.tick(p);DuoTest.tick(1);
+            check(points(p,"flash")==3,"empty hand");
             int coins=0;
             for(int i=0;i<3;i++){
                 int k=job(order,i);
                 var j=JOBS[k];
                 check(server.overworld().getBlockState(new BlockPos(j.x(),63,j.z())).is(Blocks.HONEYCOMB_BLOCK),"mat "+k);
-                waitAt(p,j.x(),j.z(),j.work()-1);
-                check(points(p,"coins")==coins,"interrupted job");
-                waitAt(p,j.x(),j.z(),j.work());
+                p.teleportTo(j.x()+.5,64,j.z()+.5);
+                p.setShiftKeyDown(true);
+                for(int n=0;n<105;n++)farm.FarmRound.tick(p);
+                p.setShiftKeyDown(false);
+                check(points(p,"coins")==coins,"Shift cannot solve "+k);
+                int state=0,seed=farm.Chores.seed(order,k,DuoTest.score("id"));
+                int moves=0,last=0;
+                while(farm.Chores.progress(k,seed,state)<farm.Chores.total(k)){
+                    int next=state;
+                    for(int choice=0;choice<12;choice++){
+                        next=farm.Chores.advance(k,seed,state,choice);
+                        if(next!=state){last=farm.Chores.message(i,state,choice);break;}
+                    }
+                    check(next!=state && ++moves<=12,"solvable "+k);
+                    input(p,last);
+                    state=next;
+                    if(moves==1)input(p,last);
+                }
                 if(j.deliver()){
-                    check(points(p,"coins")==coins,"needs delivery");
-                    waitAt(p,0,0,20);
+                    input(p,200000);check(points(p,"coins")==coins,"no remote delivery");
+                    p.teleportTo(.5,64,.5);input(p,200000);
                 }
                 coins+=j.reward();
                 check(points(p,"coins")==coins,"payout "+j.name());
-                waitAt(p,j.x(),j.z(),j.work()+1);
+                input(p,last);input(p,200000);
                 check(points(p,"coins")==coins,"no repeated payout");
                 tested.add(k);
             }

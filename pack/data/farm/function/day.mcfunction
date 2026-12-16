@@ -1,3 +1,4 @@
+scoreboard players enable @a[tag=farmer] farm_job
 scoreboard players enable @a[tag=farmer] farm_buy
 function farm:feed/tick
 scoreboard players remove @a[scores={exposed=1..}] exposed 1
