@@ -71,6 +71,7 @@ public final class Bestiary extends Screen {
     @SubscribeEvent public static void key(InputEvent.Key e){
         Minecraft mc=Minecraft.getInstance();
         if(e.getAction()!=GLFW.GLFW_PRESS || mc.screen!=null || mc.player==null || !farmMap() || mc.player.isSpectator())return;
+        if(e.getKey()==GLFW.GLFW_KEY_H){FieldBook.toggleSize();return;}
         if(e.getKey()==GLFW.GLFW_KEY_B && v("phase")==0){mc.setScreen(new Bestiary());return;}
         if(v("role")!=2 || (v("phase")!=1&&v("phase")!=2))return;
         if(e.getKey()==GLFW.GLFW_KEY_Q)send("power",1);
@@ -90,6 +91,7 @@ public final class Bestiary extends Screen {
             e.setCanceled(true);
             if(right)send("power",1);
             else if(v("phase")==1)send("eat",1);
+            else send("power",5);
         }
     }
 }

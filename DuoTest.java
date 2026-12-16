@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.4.0";
+    static final String WORLD="Farm-0.5.0";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -33,8 +33,9 @@ public class DuoTest {
     static void check(boolean ok, String message) {
         if (!ok) throw new AssertionError(message);
     }
+    static Runnable contactTick=()->{};
     static void tick(int count) {
-        for (int i=0; i<count; i++) server.getFunctions().tick();
+        for (int i=0; i<count; i++){server.getFunctions().tick();if(score("phase")==2)contactTick.run();}
     }
     static int score(String key) {
         var board = server.getScoreboard();
@@ -134,7 +135,7 @@ public class DuoTest {
         tick(1);
         check(hp.getAsInt()==10,"second touch");
         verifyHealth.accept(farmer,10);
-        tick(80);
+        tick(81);
         check(score("phase")==3 && score("result")==2,"monster wins");
         tick(120);settle.run();
         check(score("phase")==0,"back to lobby");

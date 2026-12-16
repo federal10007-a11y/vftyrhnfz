@@ -47,7 +47,7 @@ public final class Stage {
         }
         st.popPose();
     }
-    static void draw(int id,PoseStack st,MultiBufferSource buffers,int light,float t,float swing,float look,float pitch,boolean hay){
+    static void draw(int id,PoseStack st,MultiBufferSource buffers,int light,float t,float swing,float look,float pitch,boolean hay,float strike){
         Mesh m=model(id);
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
         float wave=Mth.sin(t*.12f);
@@ -62,6 +62,7 @@ public final class Stage {
             if(part.startsWith("leg"))st.mulPose(Axis.XP.rotationDegrees(29*swing*sign));
             if(part.startsWith("arm")){
                 float angle=(id==4&&hay&&sign==1)?-118:-sign*(swing*(id==3?34:18)+wave*4);
+                if(sign<0)angle-=strike*(id==3?35:67);
                 st.mulPose(Axis.XP.rotationDegrees(angle));
             }
             if(part.equals("head")){
@@ -88,7 +89,7 @@ public final class Stage {
                 st.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt,p.yBodyRotO,p.yBodyRot)));
                 st.translate(-.31,0,.37);
                 st.mulPose(Axis.YP.rotationDegrees(38));st.mulPose(Axis.XP.rotationDegrees(14));
-                st.scale(.042f,.042f,.042f);draw(6,st,buffers,light,t,0,0,0,false);st.popPose();
+                st.scale(.042f,.042f,.042f);draw(6,st,buffers,light,t,0,0,0,false,0);st.popPose();
                 return false;
             }
             if(!Mask.night(p))return false;
@@ -106,15 +107,21 @@ public final class Stage {
         st.pushPose();st.translate(x,y,z);st.mulPose(Axis.YP.rotationDegrees(-yaw));
         float scale=(show?.68f:1f)*switch(id){case 2->.078f;case 3->.083f;case 4->.057f;default->.065f;};
         st.scale(scale,scale,scale);
-        draw(id,st,buffers,light,t,swing,look,pitch,hay);
+        float strike=e instanceof Player player?Mth.sin(player.getAttackAnim(pt)*Mth.PI):0;
+        draw(id,st,buffers,light,t,swing,look,pitch,hay,strike);
         st.popPose();return true;
     }
-    public static boolean hands(Player p,float pt,PoseStack st,MultiBufferSource buffers,int light){
-        if(!has(p,"farmer")||p.isSpectator())return false;
-        st.pushPose();st.translate(.32,-.28+.012*Mth.sin((p.tickCount+pt)*.16f),-.62);
+    public static void handPose(PoseStack st,float time){
+        st.translate(.29,-.245+.009*Mth.sin(time*.16f),-.62);
         st.mulPose(Axis.YP.rotationDegrees(195));
         st.mulPose(Axis.XP.rotationDegrees(-6));
-        st.scale(.032f,.032f,.032f);draw(6,st,buffers,light,0,0,0,0,false);
+        st.scale(.032f,.032f,.032f);
+    }
+    public static boolean hands(Player p,float pt,PoseStack st,MultiBufferSource buffers,int light){
+        if(p.isSpectator() || (!has(p,"farmer") && !(FieldBook.v("role")==1 &&
+            (FieldBook.v("phase")==1 || FieldBook.v("phase")==2))))return false;
+        st.pushPose();handPose(st,p.tickCount+pt);
+        draw(6,st,buffers,light,0,0,0,0,false,0);
         st.popPose();return true;
     }
 }

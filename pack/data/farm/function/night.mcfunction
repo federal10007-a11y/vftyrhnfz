@@ -1,3 +1,6 @@
+scoreboard players set @a claw 0
+scoreboard players set @a note 0
+scoreboard players set @a noted 0
 kill @e[tag=crumb]
 kill @e[tag=illusion]
 scoreboard players set @a cooldown 0

@@ -50,6 +50,24 @@ final class BreedTest {
             check(p.getAttribute(Attributes.SCALE).hasModifier(ResourceLocation.fromNamespaceAndPath("farm","form_"+id)),"render sync "+id);
             p.teleportTo(.5,64,16.5);p.setYRot(0);p.yHeadRot=0;
             command("tp @a[tag=farmer] -12.5 64 16.5");
+            if(id==1){
+                var defender=server.getPlayerList().getPlayers().stream().filter(e->e.getTags().contains("farmer")).findFirst().orElseThrow();
+                defender.teleportTo(.5,64,18.75);
+                command("scoreboard players set @a[tag=farmer] safe 0");
+                command("setblock 0 65 17 stone");use(p,5);
+                check(value(defender,"lives")==24 && value(p,"note")==6,"wall blocks claw");
+                command("setblock 0 65 17 air");tick(10);
+                check(value(defender,"lives")==24,"outside touch range");
+                use(p,5);
+                check(value(defender,"lives")==17 && value(p,"note")==1,"manual claw at edge");
+                defender.teleportTo(.5,65,18);tick(10);use(p,5);
+                check(value(defender,"lives")==17 && value(p,"note")==5,"click respects immunity");
+                command("scoreboard players set @a[tag=farmer] safe 0");
+                command("scoreboard players set @a[tag=farmer] vest 1");tick(1);
+                check(value(defender,"lives")==17 && value(p,"note")==2&&value(defender,"vest")==0,"step and vest");
+                command("tp @a[tag=farmer] -12.5 64 16.5");
+                System.out.println("PASS: night click, step, wall, vest and immunity");
+            }
             if(id==2){
                 command("scoreboard players set @a[tag=beast] lives 15");
                 command("summon pig 0.5 64 17.5 {Tags:[\"herd\"]}");

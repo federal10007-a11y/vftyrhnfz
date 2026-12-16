@@ -1,3 +1,5 @@
+scoreboard players remove @a[scores={claw=1..}] claw 1
+scoreboard players remove @a[scores={noted=1..}] noted 1
 scoreboard players remove @a[scores={cooldown=1..}] cooldown 1
 scoreboard players remove @a[scores={skillcd=1..}] skillcd 1
 scoreboard players remove @a[scores={growcd=1..}] growcd 1

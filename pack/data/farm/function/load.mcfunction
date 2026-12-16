@@ -1,3 +1,6 @@
+scoreboard objectives add claw dummy
+scoreboard objectives add note dummy
+scoreboard objectives add noted dummy
 scoreboard objectives add breed dummy
 scoreboard objectives add skillcd dummy
 scoreboard objectives add growcd dummy

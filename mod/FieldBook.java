@@ -55,14 +55,43 @@ public final class FieldBook {
         int dir=Math.floorMod((int)Math.round((Math.toDegrees(Math.atan2(-dx,dz))-p.getYRot())/45),8);
         return new String[]{"↑","↗","→","↘","↓","↙","←","↖"}[dir]+" "+Math.round(d)+" м";
     }
+    static final float[] SCALES={.86f,1f,1.18f};
+    static int scaleIndex=0;
+    static void toggleSize(){
+        scaleIndex=(scaleIndex+1)%SCALES.length;
+        Minecraft.getInstance().player.displayClientMessage(Component.literal("Интерфейс • "+Math.round(SCALES[scaleIndex]*100)+"%"),true);
+    }
+    static final String[] NOTES={"","Попадание • −7 ♥","Удар принял жилет","Жилет спас тебя","Получено • −7 ♥","Фермер под защитой","Мешает преграда","Мимо","Метка поставлена","Это двойник","Обычное животное","Попадание • −8 ♥"};
+    static void feedback(GuiGraphics g,int w,int h,boolean farmer,boolean day){
+        int n=Math.clamp(v("note"),0,NOTES.length-1);
+        boolean stunned=!farmer&&!day&&v("stun")>0;
+        if(stunned||v("noted")>0&&n>0){
+            String msg=stunned?"Оглушение • "+((v("stun")+1)/2)/10f+" с":NOTES[n];
+            int tint=stunned||n==4?ROSE:n==1||n==8||n==11?MINT:SUN;
+            int width=Math.min(146,Minecraft.getInstance().font.width(msg)+17);
+            int x=(w-width)/2,y=h/2+17;
+            tile(g,x,y,width,18,tint);label(g,msg,x+8,y+5,tint,width-14);
+        }
+        int delay=farmer?v("cooldown"):v("claw");
+        if(delay>0)bar(g,w/2-13,h/2+9,26,delay,farmer?(day?10:30):10,ICE);
+    }
     public static void render(GuiGraphics g){
         var mc=Minecraft.getInstance();
         if(mc.options.hideGui||mc.player==null||mc.screen!=null||mc.getDebugOverlay().showDebugScreen())return;
+        if(!farmMap())return;
+        float scale=Math.min(SCALES[scaleIndex],Math.min(g.guiWidth()/320f,g.guiHeight()/230f));
+        g.pose().pushPose();g.pose().scale(scale,scale,1);
+        try{drawHud(g,(int)(g.guiWidth()/scale),(int)(g.guiHeight()/scale));}
+        finally{g.pose().popPose();}
+    }
+    static void drawHud(GuiGraphics g,int w,int h){
+        var mc=Minecraft.getInstance();
         int phase=v("phase"),role=v("role");
-        if(phase==0 && farmMap()){int x=g.guiWidth()/2-92;tile(g,x,7,184,19,SUN);label(g,"B • Класс монстра    /    "+Bestiary.N[Math.clamp(v("wish"),0,6)],x+9,13,PAPER,167);return;}
+        if(phase==0 && farmMap()){int x=w/2-92;tile(g,x,7,184,19,SUN);label(g,"H • Размер   B • "+Bestiary.N[Math.clamp(v("wish"),0,6)],x+9,13,PAPER,167);return;}
         if(phase<1||phase>2||role==0||mc.player.isSpectator())return;
-        int w=g.guiWidth(),h=g.guiHeight(),sec=Math.max(0,v("time"));
+        int sec=Math.max(0,v("time"));
         boolean day=phase==1, farmer=role==1;
+        feedback(g,w,h,farmer,day);
         int a=day?SUN:ICE;
         int x=w/2-39;
         tile(g,x,7,78,19,a);
@@ -107,7 +136,7 @@ public final class FieldBook {
             int hp=v("lives"),cap=v("hpmax");
             label(g,"♥ "+hp+"/"+cap,left+width-62,top+5,ROSE,58);
             bar(g,left+8,top+16,width-16,hp,cap,ROSE);
-            String tip=farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0? "Пауза  "+((v("cooldown")+19)/20)+" с":"ПКМ • патроны ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"Догони фермеров";
+            String tip=farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0?"Пауза "+((v("cooldown")+1)/2)/10f+" с  •  ×"+v("flash"):"ПКМ • патроны ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"ЛКМ • удар  /  касание";
             label(g,tip,left+8,top+24,PAPER,width-16);
             if(farmer){
                 String shop=headTo(0,0);

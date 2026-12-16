@@ -1,3 +1,6 @@
+scoreboard players set @s claw 0
+scoreboard players set @s note 0
+scoreboard players set @s noted 0
 attribute @s minecraft:generic.scale modifier remove farm:night
 attribute @s minecraft:generic.max_health modifier remove farm:vitality
 tag @s remove suspect

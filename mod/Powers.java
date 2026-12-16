@@ -33,6 +33,46 @@ public final class Powers {
         }
         return pick;
     }
+    static void note(ServerPlayer p,int id){
+        set(p,"note",id);set(p,"noted",18);
+    }
+    static boolean clear(ServerPlayer p,Vec3 from,ServerPlayer other){
+        Vec3 a=from.add(0,1.05,0),b=other.position().add(0,1.05,0);
+        return p.level().clip(new net.minecraft.world.level.ClipContext(a,b,
+            net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
+    }
+    static void strike(ServerPlayer p,ServerPlayer other){
+        boolean vest=score(other,"vest")>0;
+        if(tag(p,"veiled"))run(p,"function farm:unveil");
+        run(other,"function farm:caught");
+        note(p,vest?2:1);
+        note(other,vest?3:4);
+        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
+    }
+    // Same per-farmer immunity for touch, click and sprint, including two monsters.
+    public static void contact(ServerPlayer p,boolean click){
+        if(!tag(p,"beast")||p.isSpectator()||!Mask.night(p)||tag(p,"repelled"))return;
+        if(click && score(p,"claw")>0)click=false;
+        if(click)set(p,"claw",10);
+        ServerPlayer best=null;
+        double distance=Double.MAX_VALUE;
+        boolean guarded=false,blocked=false;
+        var front=Vec3.directionFromRotation(0,p.getYRot());
+        for(var other:p.serverLevel().players()){
+            if(!tag(other,"farmer")||other.isSpectator())continue;
+            var delta=other.position().subtract(p.position());
+            double d=delta.horizontalDistanceSqr();
+            if(Math.abs(delta.y)>1.25 || d>2.45*2.45)continue;
+            if(d>1.82*1.82 && (!click||front.dot(delta)<.55*Math.sqrt(d)))continue;
+            if(!clear(p,p.position(),other)){blocked=true;continue;}
+            if(score(other,"safe")>0){guarded=true;continue;}
+            if(d<distance){best=other;distance=d;}
+        }
+        if(best!=null)strike(p,best);
+        else if(click || (guarded && score(p,"noted")==0))
+            note(p,guarded?5:blocked?6:7);
+    }
     static void farmer(ServerPlayer p,boolean day,int action){
         if(action!=3 && action!=4)return;
         boolean paint=action==4;
@@ -43,15 +83,15 @@ public final class Powers {
         if(paint && hit==null)return;
         set(p,pool,score(p,pool)-1);set(p,"cooldown",paint?6:day?10:30);
         sound(p,paint?"entity.slime.squish":"entity.firework_rocket.blast");
-        if(hit==null){hint(p,"Мимо");return;}
-        if(paint){timer(hit,"painted",1200);run(hit,"effect give @s glowing 60 0 true");return;}
-        if(tag(hit,"illusion")){hit.discard();hint(p,"Это была копия!");return;}
+        if(hit==null){note(p,7);return;}
+        if(paint){note(p,8);timer(hit,"painted",1200);run(hit,"effect give @s glowing 60 0 true");return;}
+        if(tag(hit,"illusion")){hit.discard();note(p,9);return;}
         if(day){
             if(tag(hit,"herd")){
                 hit.removeTag("herd");hit.removeTag("suspect");hit.addTag("farm_vanish");
-                hint(p,"Обычное животное");
+                note(p,10);
             }else run(hit,"function farm:turn/check");
-        }else run(hit,"function farm:hit");
+        }else {run(hit,"function farm:hit");note(p,11);}
     }
     static void copy(ServerPlayer p,Entity e,int ticks){
         e.moveTo(p.getX(),p.getY(),p.getZ(),p.getYRot(),0);e.addTag("illusion");
@@ -87,8 +127,8 @@ public final class Powers {
             if(!p.level().noCollision(p,p.getBoundingBox().move(next.subtract(p.position()))))break;
             pos=next;
             if(dash){
-                for(var other:p.serverLevel().players())if(tag(other,"farmer")&&other.distanceToSqr(pos)<2.8 && score(other,"safe")==0){
-                    run(other,"function farm:caught");return pos;
+                for(var other:p.serverLevel().players())if(tag(other,"farmer")&&other.distanceToSqr(pos)<2.8 && score(other,"safe")==0 && clear(p,pos,other)){
+                    strike(p,other);return pos;
                 }
             }
         }
@@ -187,6 +227,9 @@ public final class Powers {
         if(action!=0)set(p,"power",0);
         if(p.isSpectator()||phase<1||phase>2)return;
         if(role==1)farmer(p,phase==1,action);
-        if(role==2)monster(p,phase==1,action);
+        if(role==2){
+            monster(p,phase==1,action);
+            if(phase==2 && !tag(p,"repelled"))contact(p,action==5);
+        }
     }
 }

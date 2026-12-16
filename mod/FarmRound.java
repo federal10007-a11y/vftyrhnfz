@@ -27,7 +27,7 @@ public final class FarmRound {
     public static final int[] COST={1,4,3};
     public static final String[] INFO={"Для текущей фазы","Поглотит первый удар","Быстрый бег ночью"};
     public static final String UI="farm_ui";
-    public static final String[] FIELDS={"phase","role","time","food","cap","wait","flash","cooldown","lives","hpmax","coins","vest","boots","safe","order","done","parcel","working","progress","mode","ready","bite","lit","reason","exposed","solo","breed","wish","skillcd","growcd","dye","hidden","hay","feast","meals"};
+    public static final String[] FIELDS={"phase","role","time","food","cap","wait","flash","cooldown","lives","hpmax","coins","vest","boots","safe","order","done","parcel","working","progress","mode","ready","bite","lit","reason","exposed","solo","breed","wish","skillcd","growcd","dye","hidden","hay","feast","meals","stun","claw","note","noted"};
     private static final Map<ServerPlayer,FarmRound> rounds=new WeakHashMap<>();
     private final int[] previous=new int[FIELDS.length];
     private int round=-1, done, parcel, working, progress, order;
@@ -123,7 +123,8 @@ public final class FarmRound {
             score(p,"flash"),score(p,"cooldown"),score(p,"lives"),score(p,"hpmax"),score(p,"coins"),
             score(p,"vest"),score(p,"boots"),score(p,"safe"),r.order,r.done,r.parcel,r.working,r.progress,
             global(p,"mode"),global(p,"ready"),score(p,"bite"),global(p,"lit"),global(p,"reason"),score(p,"exposed"),global(p,"solo"),
-            score(p,"breed"),score(p,"wish"),score(p,"skillcd"),score(p,"growcd"),score(p,"dye"),score(p,"hidden"),score(p,"hay"),score(p,"feast"),score(p,"meals")};
+            score(p,"breed"),score(p,"wish"),score(p,"skillcd"),score(p,"growcd"),score(p,"dye"),score(p,"hidden"),score(p,"hay"),score(p,"feast"),score(p,"meals"),
+            score(p,"stunned"),score(p,"claw"),score(p,"note"),score(p,"noted")};
         for(int i=0;i<values.length;i++)if(r.previous[i]!=values[i]){
             p.connection.send(new ClientboundSetScorePacket(FIELDS[i],UI,values[i],Optional.empty(),Optional.empty()));
             r.previous[i]=values[i];
