@@ -1,6 +1,7 @@
 execute if score #warmup farm matches 1.. run return run title @a actionbar {"text":"Готовим ферму…","color":"gold"}
 execute if entity @a unless block -6 67 97 orange_concrete run fill -7 67 96 -5 67 98 orange_concrete
 execute store result score #online farm if entity @a
+execute unless entity @e[tag=farm_gallery] run function farm:gallery
 execute unless entity @e[tag=board] run function farm:signs
 scoreboard players set #pad farm 0
 execute as @a at @s if block ~ ~-1 ~ lime_concrete run scoreboard players set #pad farm 1

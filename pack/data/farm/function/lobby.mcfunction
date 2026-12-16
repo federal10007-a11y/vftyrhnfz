@@ -1,3 +1,4 @@
+kill @e[tag=illusion]
 kill @e[tag=scarecrow]
 execute as @a run function farm:turn/reset
 scoreboard players set #phase farm 0

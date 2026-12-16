@@ -59,6 +59,7 @@ public final class FieldBook {
         var mc=Minecraft.getInstance();
         if(mc.options.hideGui||mc.player==null||mc.screen!=null||mc.getDebugOverlay().showDebugScreen())return;
         int phase=v("phase"),role=v("role");
+        if(phase==0 && farmMap()){int x=g.guiWidth()/2-92;tile(g,x,7,184,19,SUN);label(g,"B • Класс монстра    /    "+Bestiary.N[Math.clamp(v("wish"),0,6)],x+9,13,PAPER,167);return;}
         if(phase<1||phase>2||role==0||mc.player.isSpectator())return;
         int w=g.guiWidth(),h=g.guiHeight(),sec=Math.max(0,v("time"));
         boolean day=phase==1, farmer=role==1;
@@ -68,10 +69,11 @@ public final class FieldBook {
         label(g,(day?"ДЕНЬ":"НОЧЬ")+"  "+sec/60+":"+(sec%60<10?"0":"")+sec%60,x+9,13,sec<=20?ROSE:a,63);
         int width=Math.min(156,w/2-13), left=7,top=w<420?31:7;
         tile(g,left,top,width,day?29:36,farmer?MINT:ROSE);
-        label(g,farmer?"ФЕРМЕР":"МОНСТР",left+8,top+5,farmer?MINT:ROSE,60);
+        label(g,farmer?"ФЕРМЕР":Bestiary.N[Math.clamp(v("breed"),0,5)],left+8,top+5,farmer?MINT:ROSE,60);
+        if(!farmer){int ty=top+(day?94:40);tile(g,left,ty,width,19,ICE);label(g,Bestiary.talent(day),left+8,ty+5,PAPER,width-15);}
         if(day && farmer){
             label(g,v("coins")+" мон.",left+width-49,top+5,SUN,45);
-            label(g,"R  Проверка    •    "+v("flash")+" зар.",left+8,top+17,PAPER,width-14);
+            label(g,"ПКМ ×"+v("flash")+"    ЛКМ  краска ×"+v("dye"),left+8,top+17,PAPER,width-14);
             int y=top+32;
             for(int i=0;i<3;i++){
                 var j=JOBS[job(v("order"),i)];
@@ -89,15 +91,15 @@ public final class FieldBook {
             tile(g,right,top,106,30,SUN);
             String shop=headTo(0,0);
             label(g,"ЛАВКА   "+(shop.equals("Shift")?"ПКМ":shop),right+8,top+5,SUN,94);
-            label(g,"Заряды и защита",right+8,top+17,PAPER,94);
+            label(g,"Патроны и защита",right+8,top+17,PAPER,94);
             if(v("mode")==2 && v("solo")==1)label(g,"Маяки  "+v("lit")+"/3",right+8,top+37,SUN,90);
         }else if(day){
             int food=v("food"),cap=v("cap");
             label(g,"Еда "+food+"/"+cap,left+width-65,top+5,SUN,60);
             bar(g,left+8,top+18,width-16,food,cap,SUN);
             tile(g,left,top+32,width,41,ROSE);
-            label(g,v("bite")>0?"Оставайся рядом":v("wait")>0?"R   Еда через "+v("wait")+" с":"R   Поглотить",left+8,top+37,PAPER,width-16);
-            label(g,"G   Смена • 4 еды",left+8,top+49,food>=4?PAPER:SOFT,width-16);
+            label(g,v("bite")>0?"Оставайся рядом":v("wait")>0?"R   Еда через "+v("wait")+" с":"ЛКМ / R   Поглотить",left+8,top+37,PAPER,width-16);
+            label(g,v("breed")==1?"G   Смена • "+(v("growcd")==0?"готово":(v("growcd")+19)/20+" с"):"G   Смена • 4 еды",left+8,top+49,food>=4||v("breed")==1?PAPER:SOFT,width-16);
             label(g,v("ready")==1?"V   Начать ночь":food>=cap?"Жди напарника":"V   Нужна сытость",left+8,top+61,v("ready")==1?SUN:SOFT,width-16);
             if(v("mode")==3)label(g,"Ночь • площадка "+headTo(0,63),left+8,top+79,SUN,width-16);
             if(v("exposed")>0)label(g,"Тебя раскрыли!",left+8,top+79,ROSE,width-16);
@@ -105,7 +107,7 @@ public final class FieldBook {
             int hp=v("lives"),cap=v("hpmax");
             label(g,"♥ "+hp+"/"+cap,left+width-62,top+5,ROSE,58);
             bar(g,left+8,top+16,width-16,hp,cap,ROSE);
-            String tip=farmer?(v("flash")<1?"Нет зарядов • в лавку":v("cooldown")>0?"Вспышка через "+((v("cooldown")+19)/20)+" с":"Shift • вспышка ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"Догони фермеров";
+            String tip=farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0? "Пауза  "+((v("cooldown")+19)/20)+" с":"ПКМ • патроны ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"Догони фермеров";
             label(g,tip,left+8,top+24,PAPER,width-16);
             if(farmer){
                 String shop=headTo(0,0);
@@ -120,7 +122,7 @@ public final class FieldBook {
         }
     }
 
-    private static boolean farmMap(){
+    static boolean farmMap(){
         var level=Minecraft.getInstance().level;
         return level!=null && level.getScoreboard().getObjective(UI)!=null;
     }
@@ -190,7 +192,7 @@ public final class FieldBook {
             label(g,v("coins")+" мон.",x+227,y+16,SUN,54);
             for(int i=0;i<3;i++){
                 int row=y+40+i*38;
-                boolean full=i==0?v("flash")>=6:v(i==1?"vest":"boots")>0;
+                boolean full=i==0?v("flash")>=(night?8:6):v(i==1?"vest":"boots")>0;
                 int missing=COST[i]-v("coins");
                 buttons[i].active=!full && missing<=0;
                 String caption=full?(i==0?"Максимум":"Куплено"):missing>0?"Нужно "+COST[i]:"Купить • "+COST[i];
@@ -198,11 +200,11 @@ public final class FieldBook {
                 g.fill(x+9,row,x+279,row+32,0xff223b40);
                 g.fill(x+12,row+3,x+38,row+29,0xff152e36);
                 g.renderItem(icons[i],x+17,row+8);
-                label(g,ITEMS[i]+(i==0?"   "+v("flash")+"/6":""),x+46,row+6,full?MINT:PAPER,148);
+                label(g,ITEMS[i]+(i==0?"   "+v("flash")+(night?"/8":"/6"):""),x+46,row+6,full?MINT:PAPER,148);
                 label(g,INFO[i],x+46,row+18,SOFT,148);
             }
             int sec=v("time");
-            label(g,(night?"♥ "+v("lives")+"/20   •   ":"")+"Осталось "+sec/60+":"+(sec%60<10?"0":"")+sec%60,x+15,y+167,night?ROSE:accent,173);
+            label(g,(night?"♥ "+v("lives")+"/"+v("hpmax")+"   •   ":"")+"Осталось "+sec/60+":"+(sec%60<10?"0":"")+sec%60,x+15,y+167,night?ROSE:accent,173);
             super.render(g,mx,my,t);
         }
     }

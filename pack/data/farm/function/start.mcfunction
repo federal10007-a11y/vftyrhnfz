@@ -30,14 +30,18 @@ execute as @a run function farm:turn/reset
 tp @a[tag=farmer] 0.5 64 16.5 180 0
 execute as @a run function farm:mask/reset
 function farm:herd
+scoreboard players set @a dye 5
+execute as @a[tag=beast] store result score @s breed run random value 1..5
+execute as @a[tag=beast,scores={wish=1..5}] run scoreboard players operation @s breed = @s wish
 tag @e[tag=herd] add suspect
 tag @a[tag=beast] add suspect
-title @a[tag=farmer] subtitle {"text":"R • проверить ближайшее животное","color":"yellow"}
+title @a[tag=farmer] subtitle {"text":"ПКМ • три дневных патрона","color":"yellow"}
 title @a[tag=farmer] title {"text":"ФЕРМЕР","color":"green"}
 title @a[tag=beast] subtitle {"text":"R • еда    G • смена    V • ночь","color":"gold"}
 title @a[tag=beast] title {"text":"МОНСТР","color":"red"}
-tellraw @a[tag=beast] {"text":"R рядом с животным • еда. G • смена за 4. Когда все монстры сыты, нажми V. F5 • вид со стороны.","color":"gold"}
-tellraw @a[tag=farmer] {"text":"Следуй по стрелкам. Зажми Shift на жёлтой площадке. ПКМ по Марте в центре — лавка днём и ночью. R проверяет ближайшее животное в 2,5 блока. Заряды общие с ночными вспышками.","color":"aqua"}
+tellraw @a[tag=beast] {"text":"Q • талант. R • еда. G • смена облика. V • ночь при полной сытости. F5 • вид со стороны.","color":"gold"}
+tellraw @a[tag=farmer] {"text":"Следуй по стрелкам. Зажми Shift на жёлтой площадке. ПКМ по Марте в центре — лавка днём и ночью. ПКМ по цели. ЛКМ • краска. Ночью новый запас.","color":"aqua"}
 execute if score #mode farm matches 3 run tellraw @a {"text":"Тренировка • для досрочной ночи без полной сытости встань на красную площадку на юге.","color":"yellow"}
 execute if score #mode farm matches 2 if score #solo farm matches 1 run tellraw @a {"text":"Тренировка фермера • зажги 3 золотые площадки вокруг лавки.","color":"yellow"}
 execute as @a at @s run playsound block.bell.use master @s ~ ~ ~ 1 1
+execute as @a[tag=farmer] run attribute @s minecraft:generic.scale modifier add farm:farmer 0 add_value

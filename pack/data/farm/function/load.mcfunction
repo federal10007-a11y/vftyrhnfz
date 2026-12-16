@@ -1,3 +1,16 @@
+scoreboard objectives add breed dummy
+scoreboard objectives add skillcd dummy
+scoreboard objectives add growcd dummy
+scoreboard objectives add hidden dummy
+scoreboard objectives add hay dummy
+scoreboard objectives add meals dummy
+scoreboard objectives add dye dummy
+scoreboard objectives add painted dummy
+scoreboard objectives add feast dummy
+scoreboard objectives add pick trigger
+scoreboard objectives add wish dummy
+scoreboard objectives add power trigger
+scoreboard objectives add lifetime dummy
 scoreboard objectives add farm_ui dummy
 scoreboard objectives add coins dummy
 scoreboard objectives add seat dummy

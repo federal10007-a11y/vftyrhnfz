@@ -26,7 +26,7 @@ final class MaskTest {
             command("execute as @a[tag=beast] run function farm:mask/apply");
             sync(p);
             check(Mask.of(p)==mask,"form");
-            p.setXRot(-85);
+            p.yHeadRot=p.yBodyRot; p.setXRot(-85);
             Animal a=mask.modelFor(p,null);
             double v=a.getAttributeValue(Attributes.MOVEMENT_SPEED);
             check(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED)-v*v)<.00001,"pace "+mask+" player="+p.getAttributeValue(Attributes.MOVEMENT_SPEED)+" mob="+v);

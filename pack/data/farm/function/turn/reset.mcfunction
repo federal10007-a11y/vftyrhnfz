@@ -11,3 +11,23 @@ tag @s remove farm_hp
 tag @s remove repelled
 scoreboard players set @s safe 0
 scoreboard players set @s stunned 0
+scoreboard players set @s breed 0
+scoreboard players set @s skillcd 0
+scoreboard players set @s growcd 0
+scoreboard players set @s hidden 0
+scoreboard players set @s hay 0
+scoreboard players set @s meals 0
+scoreboard players set @s dye 0
+scoreboard players set @s painted 0
+scoreboard players set @s feast 0
+attribute @s minecraft:generic.scale modifier remove farm:form_1
+attribute @s minecraft:generic.scale modifier remove farm:form_2
+attribute @s minecraft:generic.scale modifier remove farm:form_3
+attribute @s minecraft:generic.scale modifier remove farm:form_4
+attribute @s minecraft:generic.scale modifier remove farm:form_5
+attribute @s minecraft:generic.scale modifier remove farm:veil
+attribute @s minecraft:generic.scale modifier remove farm:hay
+attribute @s minecraft:generic.movement_speed modifier remove farm:breed
+scoreboard players set @s power 0
+tag @s remove veiled
+attribute @s minecraft:generic.scale modifier remove farm:farmer

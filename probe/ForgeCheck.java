@@ -27,6 +27,9 @@ public final class ForgeCheck {
                 .farmcheckPlayers().add(player);
             Class.forName("net.minecraft.client.gui.Gui",false,ForgeCheck.class.getClassLoader());
             Class.forName("farm.FieldBook$Store",false,ForgeCheck.class.getClassLoader());
+            for(String cl:new String[]{"farm.Bestiary","farm.Stage","net.minecraft.client.renderer.entity.EntityRenderDispatcher","net.minecraft.client.renderer.ItemInHandRenderer"}) Class.forName(cl,false,ForgeCheck.class.getClassLoader());
+            DuoTest.syncAction=farm.FarmRound::tick;
+            DuoTest.verifyBreeds=BreedTest::test;
             DuoTest.verifyEconomy=EconomyTest::run;
             DuoTest.settle=MaskTest::settle;
             DuoTest.verifyMod=MaskTest::run;

@@ -86,8 +86,9 @@ final class EconomyTest {
         check(points(p,"coins")==1 && points(p,"flash")==5 && points(p,"vest")==1 && points(p,"boots")==1,"night prices");
         check(p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED),"boots take effect");
         check(p.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED).getDuration()==-1,"night speed lasts");
-        buy(p,1);buy(p,1);
-        check(points(p,"coins")==0 && points(p,"flash")==6,"night charge cap");
+        command("scoreboard players set @a[tag=farmer] coins 4");
+        buy(p,1);buy(p,1);buy(p,1);buy(p,1);
+        check(points(p,"coins")==1 && points(p,"flash")==8,"night charge cap");
         System.out.println("PASS: night shop, immediate speed, vanilla trade and pickup blocked");
     }
 }

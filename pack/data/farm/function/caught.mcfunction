@@ -1,3 +1,4 @@
+execute as @a[tag=beast,tag=veiled,distance=..1.7] run function farm:unveil
 execute if score @s vest matches 1.. run return run function farm:vest
 scoreboard players remove @s lives 7
 scoreboard players set @s safe 40

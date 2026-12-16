@@ -52,7 +52,7 @@ public final class NightHealth {
         if(max==null || hp==null) return;
         var cap=board.getPlayerScoreInfo(p,max);
         var current=board.getPlayerScoreInfo(p,hp);
-        if(cap==null || current==null || cap.value()<12 || cap.value()>20 || current.value()<1) return;
+        if(cap==null || current==null || cap.value()<10 || cap.value()>28 || current.value()<1) return;
         var modifier=health.getModifier(HEALTH);
         int adjustment=cap.value()-20;
         if(modifier!=null && modifier.amount()!=adjustment) health.removeModifier(HEALTH);

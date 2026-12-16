@@ -1,3 +1,4 @@
+import {bake} from './models/bake.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -40,15 +41,16 @@ function bundle(target, module, config, file) {
 const base=path.resolve('Farm-0.2.3.zip');
 run('jar',['xf',base,'mods/farm-masks-forge-1.21.1-0.2.3.jar']);
 const old='mods/farm-masks-forge-1.21.1-0.2.3.jar';
-const mod='farm-masks-forge-1.21.1-0.3.1.jar';
+const mod='farm-masks-forge-1.21.1-0.4.0.jar';
 run('jar',['xf',old,'META-INF/mods.toml','pack.mcmeta','farm_masks.mixins.json']);
 const toml='META-INF/mods.toml';
-fs.writeFileSync(path.join(work,toml),read(path.join(work,toml)).replace('version="0.2.3"','version="0.3.1"'));
+fs.writeFileSync(path.join(work,toml),read(path.join(work,toml)).replace('version="0.2.3"','version="0.4.0"'));
 const config=path.join(work,'farm_masks.mixins.json');
 const mixins=JSON.parse(read(config));
 mixins.client.push('FieldOverlay');
 fs.writeFileSync(config,JSON.stringify(mixins));
 compile('classes',sources('mod'));
+bake(path.join(work,'classes/assets/farm_masks'));
 fs.renameSync(path.join(work,old),path.join(work,'mods',mod));
 run('jar',['uf','mods/'+mod,toml,'farm_masks.mixins.json','-C','classes','.']);
 fs.copyFileSync(path.join(work,'mods',mod),path.resolve('build',mod));
@@ -72,7 +74,7 @@ fs.writeFileSync(path.join(work,'probe/check.mixins.json'),JSON.stringify({
 bundle('probe','farmcheck','check.mixins.json','mods/probe.jar');
 fs.mkdirSync(path.join(work,'config'));
 fs.writeFileSync(path.join(work,'config/fml.toml'),'earlyWindowControl=false\nversionCheck=false\n');
-run('jar',['xf',path.resolve('Farm-0.3.1.zip'),'saves']);
+run('jar',['xf',path.resolve('Farm-0.4.0.zip'),'saves']);
 fs.renameSync(path.join(work,'saves'),path.join(work,'verify'));
 run('java',['-Djava.awt.headless=true','-XX:ActiveProcessorCount=4','-Xmx2400m',
     '-cp',cp,profile.mainClass,...profile.arguments.game,'--gameDir',work,'--version',version]);
