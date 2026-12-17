@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {generateLevel} from './region.mjs';
 
-const world='Farm-0.7.0',mod='farm-masks-forge-1.21.1-0.7.0.jar';
+const world='Farm-0.7.1',mod='farm-masks-forge-1.21.1-0.7.1.jar';
 const work=process.argv[2];
 if(!work||path.dirname(path.resolve(work))!==path.resolve('build')||!path.basename(work).startsWith('forge-'))throw Error('Use node build-forge.mjs');
 const dir=path.join(work,'release');
@@ -19,7 +19,7 @@ fs.copyFileSync('ПРОВЕРКА.md',path.join(dir,'ПРОВЕРКА.md'));
 fs.copyFileSync('ИНСТРУКЦИЯ.txt',path.join(dir,'ИНСТРУКЦИЯ.txt'));
 if(spawnSync(process.execPath,['guide.mjs'],{stdio:'inherit'}).status!==0)throw Error('Map guide failed');
 fs.copyFileSync('Farm-map.html',path.join(dir,'Farm-map.html'));
-const archive=path.join(work,'Farm-0.7.0-r1.zip');
+const archive=path.join(work,'Farm-0.7.1.zip');
 const packed=spawnSync('jar',['--create','--file',archive,'--no-manifest','--date=2026-12-16T00:00:00Z','mods','saves','ИНСТРУКЦИЯ.txt','ПРОВЕРКА.md','Farm-map.html'],{cwd:dir,stdio:'inherit'});
 if(packed.status!==0)throw Error('Packaging failed');
 console.log(archive);

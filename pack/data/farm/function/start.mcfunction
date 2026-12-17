@@ -3,7 +3,6 @@ scoreboard players operation @a round_id = #id farm
 scoreboard players set #phase farm 1
 scoreboard players set #clock farm 8400
 execute if score #mode farm matches 2 run scoreboard players set #clock farm 2400
-scoreboard players set #lit farm 0
 scoreboard players set #delay farm 400
 scoreboard players set #solo farm 0
 execute if score #online farm matches 1 run scoreboard players set #solo farm 1
@@ -42,7 +41,7 @@ title @a[tag=beast] title {"text":"МОНСТР","color":"red"}
 tellraw @a[tag=beast] {"text":"Q • талант. R • еда. G • смена облика. V • ночь при полной сытости. F5 • вид со стороны.","color":"gold"}
 tellraw @a[tag=farmer] {"text":"Следуй по стрелкам. Выбери пустую ячейку и нажми ПКМ у фонаря. ПКМ по Марте в центре — лавка днём и ночью. ПКМ по цели. ЛКМ • краска. Ночью новый запас.","color":"aqua"}
 execute if score #mode farm matches 3 run tellraw @a {"text":"Тренировка • для досрочной ночи без полной сытости встань на красную площадку на юге.","color":"yellow"}
-execute if score #mode farm matches 2 if score #solo farm matches 1 run tellraw @a {"text":"Тренировка фермера • зажги 3 золотые площадки вокруг лавки.","color":"yellow"}
+execute if score #mode farm matches 2 if score #solo farm matches 1 run tellraw @a {"text":"Тренировка фермера • V • начать ночь, когда будешь готов.","color":"yellow"}
 execute as @a at @s run playsound block.bell.use master @s ~ ~ ~ 1 1
 execute as @a[tag=farmer] run attribute @s minecraft:generic.scale modifier add farm:farmer 0 add_value
 execute as @a[tag=farmer] run function farm:gear
@@ -55,3 +54,5 @@ function farm:event_plan
 execute if score #event farm matches 1 run tellraw @a {"text":"Ветер крепчает…","color":"aqua"}
 execute if score #event farm matches 2 run tellraw @a {"text":"Вдалеке звенят монеты…","color":"gold"}
 execute if score #event farm matches 3 run tellraw @a {"text":"Мельница крутится всё быстрее…","color":"green"}
+
+scoreboard players set @a[tag=farmer] loaded 3

@@ -38,8 +38,8 @@ function bundle(target, module, config, file) {
 }
 
 
-const mod='farm-masks-forge-1.21.1-0.7.0.jar';
-const release='Farm-0.7.0-r1.zip';
+const mod='farm-masks-forge-1.21.1-0.7.1.jar';
+const release='Farm-0.7.1.zip';
 const classes=path.join(work,'classes');
 const resources=['META-INF/mods.toml','pack.mcmeta','farm_masks.mixins.json','assets/farm_masks/lang/en_us.json','assets/farm_masks/lang/ru_ru.json'];
 for(const name of resources){

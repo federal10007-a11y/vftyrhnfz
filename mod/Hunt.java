@@ -2,7 +2,6 @@ package farm;
 
 import static farm.FarmRound.*;
 import static farm.Powers.*;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -46,11 +45,11 @@ final class Hunt {
         int i=nearest(p.getX(),p.getZ());
         int[] a=DOORS[i];
         Vec3 seat=new Vec3(a[0]+.5,64,a[1]+.5);
-        boolean near=p.distanceToSqr(seat)<=9 && p.getZ()>=a[1] && Math.abs(p.getX()-seat.x)<1.45 && Math.abs(p.getY()-64)<1;
+        boolean near=p.distanceToSqr(seat)<=12.25 && Math.abs(p.getY()-64)<1.65;
         set(p,"spot",near?i+1:0);
         if(!use)return;
-        if(!near){hint(p,"Подойди к бирюзовому входу");return;}
-        if(score(p,"hidecd")>0||tag(p,"repelled"))return;
+        if(!near){hint(p,"Подойди к голубому фонарю • "+Math.round(Math.sqrt(p.distanceToSqr(seat)))+" м");return;}
+        if(score(p,"hidecd")>0||tag(p,"repelled")){hint(p,"Подожди окончания отсчёта");return;}
         if(score(p,"outside")>0||radius>0&&Math.hypot(a[0],a[1])>radius){hint(p,"За кольцом укрытие закрыто");return;}
         ServerPlayer occupant=null;
         for(var other:p.serverLevel().players())if(tag(other,"sheltered")&&score(other,"cover")==i+1)occupant=other;
@@ -72,16 +71,10 @@ final class Hunt {
         run(p,"attribute @s minecraft:generic.scale modifier add farm:shelter 0 add_value");
         run(p,"effect give @s invisibility infinite 0 true");
         move(p,seat,0);
+        hint(p,"Ты спрятался • X для выхода");
     }
     static void ring(ServerPlayer p,int r){
         double x=p.getX()-.5,z=p.getZ()-.5,d=Math.hypot(x,z);
-        if(global(p,"clock")%5==0 && Math.abs(d-r)<38){
-            double angle=Math.atan2(z,x);
-            for(int j=-18;j<=18;j++){
-                double a=angle+j*1.65/r;
-                p.serverLevel().sendParticles(p,ParticleTypes.GLOW,true,.5+r*Math.cos(a),64.9,.5+r*Math.sin(a),2,.15,.6,.15,0);
-            }
-        }
         int ticks=score(p,"outside");
         if(d<=r){
             if(ticks>0){set(p,"outside",0);run(p,"effect clear @s glowing");}

@@ -37,8 +37,8 @@ function Test-ArchiveContent([string]$Path,[string]$Folder,[string[]]$Allowed,[b
         Write-Output "Verified entries $Path ($($zip.Entries.Count))"
     } finally { $zip.Dispose() }
 }
-$mod = 'release/mods/farm-masks-forge-1.21.1-0.7.0.jar'
-$archive = 'Farm-0.7.0-r1.zip'
+$mod = 'release/mods/farm-masks-forge-1.21.1-0.7.1.jar'
+$archive = 'Farm-0.7.1.zip'
 Test-ArchiveContent $mod 'classes' @('.class','.json','.png','.mcmeta','.toml') $true
 Test-ArchiveContent $archive 'release' @('.txt','.md','.html','.jar','.dat','.mca','.mcfunction','.json','.mcmeta') $false
 if (@(Get-ChildItem -LiteralPath 'release' -Recurse -File -Filter '*.jar').Count -ne 1) { throw 'Expected one mod' }

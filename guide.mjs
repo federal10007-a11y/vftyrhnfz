@@ -24,7 +24,7 @@ figure button{position:absolute;transform:translate(-50%,-50%);border-radius:50%
 figure .cover{background:#96f4eb;color:#113e43;border:2px solid #163337;width:clamp(14px,2.1vw,22px);font-size:12px} figure .cover[aria-pressed=true]{background:#ffd37c} #toggle{margin-top:8px} aside{display:grid;gap:4px;align-content:start}aside button{display:flex;gap:12px}b{color:#a7e7b6}p{margin:8px 0;color:#dde7df;line-height:1.55}output{padding:12px;background:#1f3b39;border-left:3px solid #ffd37c;min-height:84px;display:block;margin:10px 0}
 @media(max-width:780px){main{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}aside button{font-size:14px}}
 </style>
-<header><small>ЧУЖОЙ НА ФЕРМЕ • 0.7.0</small><h1>Карта Большой фермы</h1>Выбери метку на карте или название места. Север вверху.</header>
+<header><small>ЧУЖОЙ НА ФЕРМЕ • 0.7.1</small><h1>Карта Большой фермы</h1>Выбери метку на карте или название места. Север вверху.</header>
 <main><div><figure><img alt="Вид долины с юга" src="data:image/png;base64,${fs.readFileSync('build/survey.png').toString('base64')}"></figure><button id="toggle" aria-pressed="false">Показать 12 укрытий</button><output aria-live="polite"></output></div><aside></aside></main>
 <p><b>Как работать</b> • Каждый раунд тебе достаются три задания из девяти. Подойди к фонарю, выбери пустую ячейку и нажми ПКМ. Выполни задание мышью. Если нужна доставка, нажми ПКМ по Марте.</p>
 <script>
@@ -34,7 +34,7 @@ places.forEach(([x,z,name],i)=>{for(const panel of ['figure','aside']){let b=doc
 const toggle=document.querySelector('#toggle');
 const doors=${JSON.stringify(hides)}.map(([x,z],i)=>{
  const title=(i%2?'Шкаф':'Сено')+' • '+x+', '+z;
- const id=places.push([x,z,title,'Подойди с юга к бирюзовым доскам. Ночью X — спрятаться, выйти или проверить.'])-1;
+ const id=places.push([x,z,title,'Подойди к голубому фонарю с любой стороны. Ночью X — спрятаться, выйти или проверить.'])-1;
  const b=document.createElement('button');
  b.className='cover';b.title=title;b.setAttribute('aria-label',title);b.textContent=i%2?'Ш':'С';
  b.style.left=(405+x*3)/8.1+'%';b.style.top=(288+z*3)/5.78+'%';b.hidden=true;

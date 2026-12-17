@@ -69,6 +69,7 @@ public final class WorkTable extends Screen {
     @Override public boolean mouseClicked(double mx,double my,int button){
         if(button!=0)return false;
         int i=cellAt(mx,my);
+        if(id==8 && state()%2==1 && Math.abs(mx-x-216)<40 && Math.abs(my-y-103)<42){submit(3);return true;}
         if(i<0||gone(i,state()))return true;
         if(id==0||id==1||id==3||id==8&&i!=3){drag=i;dy=(int)my;}
         else submit(i);
@@ -116,7 +117,8 @@ public final class WorkTable extends Screen {
         tile(g,x,y,290,190,wrong>0?ROSE:SUN);
         txt(g,getTitle().getString(),14,12,PAPER,180);
         txt(g,"+"+JOBS[id].reward()+" мон.",230,12,SUN,54);
-        txt(g,HELP[id],14,31,wrong>0?ROSE:ICE,263);
+        String instruction=id==8?(s%2==0?"Зажми ЛКМ и перетащи светлое полено на пень":"Щёлкни ЛКМ по полену на пне"):HELP[id];
+        txt(g,instruction,14,31,wrong>0?ROSE:ICE,263);
         rect(g,9,47,272,112,PANEL);
         if(id==0||id==3||id==8){
             rect(g,177,62,78,82,drag>=0?PINE:WELL);
@@ -129,7 +131,7 @@ public final class WorkTable extends Screen {
                 animal(g,216,113,true);icon(g,FOOD[food(seed,step)],216,77,23);
             }else{
                 icon(g,Items.OAK_LOG,216,127,34);
-                txt(g,s%2==1?"РАСКОЛИ":"ПЕНЬ",194,67,SUN,47);
+                txt(g,s%2==1?"ЛКМ":"ПЕНЬ",194,67,SUN,47);
             }
         }else if(id==1){
             for(int i=0;i<2;i++){

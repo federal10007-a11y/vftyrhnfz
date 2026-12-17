@@ -124,7 +124,8 @@ public final class Stage {
         {box(6,0,0,2,5,3,9),box(7,0,1,1,5.5f,2,7),box(7,-2,0,-3,1.8f,1.8f,5),box(6,0,0,-3,1.8f,2,7),box(7,2,0,-3,1.8f,1.8f,4)}
     };
     public static void pawPose(PoseStack st,int side,int id,float hit,float eat,float bob){
-        st.translate(side*(.315-.16*hit-.14*eat),-.235+bob+.145*hit+.096*eat,-.63-.23*hit+.09*eat);
+        st.translate(side*(.415-.115*hit-.095*eat),-.323+bob*.65+.108*hit+.070*eat,-.70-.16*hit+.05*eat);
+        st.scale(.68f,.68f,.68f);
         st.mulPose(Axis.YP.rotationDegrees(side*(19+16*hit)));
         st.mulPose(Axis.ZP.rotationDegrees(side*(-13+eat*21-hit*16)));
         if(id==0){

@@ -31,8 +31,14 @@ public final class FarmKeys {
             if(!turn&&!eat&&!morph)return;
             var mc=Minecraft.getInstance();
             var player=mc.player;
-            if(player==null||mc.screen!=null||player.isSpectator()||!FieldBook.farmMap()
-                ||FieldBook.v("phase")!=1||FieldBook.v("role")!=2||Mask.of(player)==null)return;
+            if(player==null||mc.screen!=null||player.isSpectator()||!FieldBook.farmMap())return;
+            int phase=FieldBook.v("phase");
+            if(FieldBook.v("role")==1){
+                if(turn&&phase==1&&FieldBook.v("solo")==1&&FieldBook.v("mode")==2)Bestiary.send("awaken",1);
+                if(eat&&(phase==1||phase==2))Bestiary.send("power",6);
+                return;
+            }
+            if(phase!=1||FieldBook.v("role")!=2||Mask.of(player)==null)return;
             if(turn)Bestiary.send("awaken",1);
             else if(morph)Bestiary.send("morph",1);
             else Bestiary.send("eat",1);

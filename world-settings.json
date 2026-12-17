@@ -37,7 +37,7 @@
   "LastPlayed": [4,"1797337475824"],
   "BorderWarningTime": [6,15],
   "ScheduledEvents": [9,[0]],
-  "LevelName": [8,"Чужой на ферме • 0.7.0"],
+  "LevelName": [8,"Чужой на ферме • 0.7.1"],
   "BorderSize": [6,59999968],
   "DataVersion": [3,3955],
   "DataPacks": [10,{"Enabled":[9,[8,"vanilla","file/farm"]],"Disabled":[9,[0]]}]

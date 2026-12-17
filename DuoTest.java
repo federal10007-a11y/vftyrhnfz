@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.7.0";
+    static final String WORLD="Farm-0.7.1";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -76,12 +76,19 @@ public class DuoTest {
         tick(120);settle.run();
         host.teleportTo(5.5,68,91.5);tick(40);
         check(score("mode")==2 && count("farmer")==1,"solo farmer");
-        for(int[] at:new int[][]{{0,-16},{-24,0},{24,0}}){host.teleportTo(at[0]+.5,64,at[1]+.5);tick(1);}
-        check(score("phase")==2 && score("lit")==3,"lamp night");
+        command("execute as @a[tag=farmer] run trigger awaken set 1");tick(1);
+        check(score("phase")==2 && score("clock")==1800,"V solo night");
+        command("execute as @a[tag=farmer] run trigger coverkey set 1");
+        syncAction.accept(host);
+        check(host.getTags().contains("sheltered"),"solo X from spawn");
+        tick(1);
+        command("execute as @a[tag=farmer] run trigger coverkey set 1");
+        syncAction.accept(host);
+        check(!host.getTags().contains("sheltered"),"X exits early");
         command("scoreboard players set #clock farm 1");tick(1);
         check(score("result")==1,"practice sunrise");
         tick(120);settle.run();
-        System.out.println("PASS: preview, solo monster, solo farmer and lamps");
+        System.out.println("PASS: preview, solo monster, solo V and X hide/exit");
         host.teleportTo(-4.5,68,91.5);
         join("Guest");
         tick(38); // join() already advanced the first tick

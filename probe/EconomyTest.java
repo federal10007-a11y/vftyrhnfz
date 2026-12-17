@@ -122,8 +122,25 @@ final class EconomyTest {
         check(p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED),"boots take effect");
         check(p.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED).getDuration()==-1,"night speed lasts");
         command("scoreboard players set @a[tag=farmer] coins 4");
-        buy(p,1);buy(p,1);buy(p,1);buy(p,1);
+        buy(p,4);buy(p,4);buy(p,1);
         check(points(p,"coins")==1 && points(p,"flash")==8,"night charge cap");
+        p.getInventory().selected=0;
+        String who=p.getScoreboardName();
+        command("scoreboard players set "+who+" loaded 0");
+        command("execute as "+who+" run trigger power set 3");
+        farm.FarmRound.tick(p); DuoTest.tick(1);
+        check(points(p,"flash")==8 && points(p,"loaded")==0,"empty clip cannot shoot reserve");
+        command("execute as "+who+" run trigger power set 6");
+        farm.FarmRound.tick(p);DuoTest.tick(1);
+        check(points(p,"refill")==30,"start reload");
+        p.getInventory().selected=1;farm.FarmRound.tick(p);
+        check(points(p,"refill")==0 && points(p,"loaded")==0,"cancel reload on swap");
+        p.getInventory().selected=0;
+        command("execute as "+who+" run trigger power set 6");
+        farm.FarmRound.tick(p);DuoTest.tick(1);
+        for(int i=0;i<30;i++)farm.FarmRound.tick(p);
+        check(points(p,"refill")==0 && points(p,"loaded")==3 && points(p,"flash")==8,"transfer reserve without duplication");
+        System.out.println("PASS: magazine, reserve, cancel, reload");
         System.out.println("PASS: night shop, immediate speed, vanilla trade and pickup blocked");
     }
 }

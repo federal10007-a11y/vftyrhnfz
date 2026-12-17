@@ -1,3 +1,5 @@
+scoreboard players set @a[tag=farmer] loaded 3
+scoreboard players set @a refill 0
 scoreboard players set @a claw 0
 scoreboard players set @a note 0
 scoreboard players set @a noted 0
@@ -18,6 +20,7 @@ execute if score #reason farm matches 3 run tellraw @a {"text":"Все монс�
 scoreboard players set #phase farm 2
 scoreboard players set #clock farm 4800
 execute if score #mode farm matches 2 run scoreboard players set #clock farm 600
+execute if score #mode farm matches 2 if score #solo farm matches 1 run scoreboard players set #clock farm 1800
 scoreboard players operation #sec farm = #clock farm
 scoreboard players operation #sec farm /= #second farm
 time set 16000
@@ -30,6 +33,8 @@ execute if score #online farm matches 2 run scoreboard players set @a[tag=farmer
 scoreboard players set @a[tag=farmer] safe 40
 execute unless score #reason farm matches 3 run tp @a[tag=farmer] 0.5 64 16.5 180 0
 execute unless score #reason farm matches 3 run tp @a[tag=beast] 0.5 64 -9.5 0 0
+execute if score #mode farm matches 2 if score #solo farm matches 1 run tp @a[tag=farmer] -10.5 64 8.5 180 0
+execute if score #mode farm matches 2 if score #solo farm matches 1 run scoreboard players set @a[tag=farmer] safe 200
 execute as @a[tag=beast] at @s run function farm:turn/body
 execute if score #mode farm matches 2 if score #solo farm matches 1 run summon husk 0.5 64 -9.5 {Tags:["practice","beast"],PersistenceRequired:1b,IsBaby:0b,Silent:0b}
 scoreboard players set @e[tag=practice] lives 16
@@ -38,7 +43,9 @@ effect give @a[tag=beast] speed infinite 0 true
 effect give @e[tag=practice] speed infinite 3 true
 effect give @e[tag=practice] resistance infinite 5 true
 title @a[tag=beast] subtitle {"text":"Догони фермера • Q • талант","color":"yellow"}
-title @a[tag=farmer] subtitle {"text":"2 секунды форы • ПКМ по монстру","color":"aqua"}
+title @a[tag=farmer] subtitle {"text":"X у голубого фонаря • R перезарядка","color":"aqua"}
+execute if score #mode farm matches 2 if score #solo farm matches 1 run title @a[tag=farmer] subtitle {"text":"Ты у стога. Нажми X, чтобы спрятаться","color":"aqua"}
+scoreboard players enable @a coverkey
 title @a title {"text":"НОЧЬ","color":"dark_purple","bold":true}
 execute as @a at @s run playsound entity.wolf.howl master @s ~ ~ ~ 0.8 1
 execute if score #mode farm matches 3 run function farm:turn/solo

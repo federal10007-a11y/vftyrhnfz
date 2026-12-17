@@ -51,6 +51,19 @@ final class MaskTest {
             }
             check(a.getXRot()>=19 && a.getXRot()<24,"down look "+mask);
             check(Math.abs(net.minecraft.util.Mth.wrapDegrees(a.yHeadRot-before))>8,"idle horizontal response "+mask);
+            var start=p.position();
+            p.setXRot(0);
+            for(int j=0;j<60;j++){
+                p.tickCount++;
+                p.setPos(start.add(0,0,.05*j));
+                p.yHeadRot=j<40?35:-35;
+                a=mask.modelFor(p,a);
+                float neck=net.minecraft.util.Mth.wrapDegrees(a.yHeadRot-a.yBodyRot);
+                check(Math.abs(neck)<50,"neck limit "+mask);
+                if(j==39)check(neck>12,"moving right look "+mask);
+                if(j==59)check(neck< -12,"moving left look "+mask);
+            }
+            p.setPos(start);
             p.yHeadRot=p.yBodyRot;
         }
         p.setXRot(0);
@@ -61,7 +74,7 @@ final class MaskTest {
         check(b.getPlayerScoreInfo(p,b.getObjective("food")).value()==1,"eat");
         int removed=settle();
         check(removed==2,"initial stand-in and meal "+removed);
-        System.out.println("PASS: masks, idle poses, pace and quiet removal");
+        System.out.println("PASS: masks, moving neck, idle poses, pace and quiet removal");
     }
     static int settle(){
         var gone=new java.util.ArrayList<Animal>();

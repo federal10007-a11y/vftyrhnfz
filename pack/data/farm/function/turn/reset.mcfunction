@@ -1,3 +1,5 @@
+scoreboard players set @s loaded 0
+scoreboard players set @s refill 0
 execute if entity @s[tag=sheltered] run function farm:leave_cover
 execute if score @s outside matches 1.. run effect clear @s glowing
 scoreboard players set @s outside 0

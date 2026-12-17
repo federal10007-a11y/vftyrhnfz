@@ -97,13 +97,14 @@ public final class FieldBook {
             String where=Math.hypot(mc.player.getX()-.5,mc.player.getZ()-.5)<2.4?"В центре":headTo(0,0);
             String msg=(out>0?"Тебя видно! Возврат через "+Math.max(0,5-out/20)+" с":"Кольцо • "+radius+" м")+"   "+where;
             tile(g,w/2-106,h-70,212,18,out>0?ROSE:SUN);
+            bar(g,w/2-103,h-55,206,out>0?100-out:radius-18,out>0?100:114,out>0?ROSE:SUN);
             label(g,msg,w/2-98,h-65,PAPER,196);
         }else if(ev>=1 && ev<=3 && state<3){
             String hint=switch(ev){case 1->"Ветер крепчает…";case 2->"Вдалеке звенят монеты…";default->"Мельница набирает ход…";};
             String name=switch(ev){case 1->"Попутный ветер";case 2->"Ярмарка";default->"Быстрый ритм";};
             String bonus=switch(ev){case 1->"Скорость +15%";case 2->farmer?"+2 монеты":day?"+1 сытость":"Талант обновлён";default->farmer?"Пауза вдвое короче":"Талант быстрее ×2";};
-            String msg=state==0?hint:state==1?name+" через "+v("eta")+" с":name+" • "+bonus;
-            int y=day?h-56:h-70;
+            String msg=state==0?hint+"   "+v("eta")+" с":state==1?name+" через "+v("eta")+" с":name+" • "+bonus;
+            int y=h-68;
             tile(g,w/2-94,y,188,17,state==0?ICE:SUN);
             label(g,msg,w/2-86,y+5,PAPER,172);
         }
@@ -116,9 +117,19 @@ public final class FieldBook {
         label(g,farmer?"ФЕРМЕР":Bestiary.N[Math.clamp(v("breed"),0,5)],left+8,top+5,farmer?MINT:ROSE,60);
         if(!farmer){int ty=top+(day?94:40);tile(g,left,ty,width,19,ICE);label(g,Bestiary.talent(day),left+8,ty+5,PAPER,width-15);}
         boolean equipped=FarmRules.gear(mc.player.getMainHandItem());
+        if(farmer && equipped && v("hiding")==0){
+            int ammo=v("loaded"),reserve=Math.max(0,v("flash")-ammo),leftTime=v("refill");
+            int ax=w-113,ay=top+(day&&v("mode")==2&&v("solo")==1?53:34);
+            tile(g,ax,ay,106,32,ammo>0?SUN:ROSE);
+            label(g,"Маг. "+ammo+"/3   Запас "+reserve,ax+7,ay+6,PAPER,93);
+            String reload=leftTime>0?"Заряжаю • "+((leftTime+1)/2)/10f+" с":
+                ammo==3?"Магазин полон":reserve>0?"R • перезарядить":"Запас у Марты";
+            label(g,reload,ax+7,ay+18,ammo==0?ROSE:SUN,93);
+            if(leftTime>0)bar(g,ax+7,ay+27,92,30-leftTime,30,MINT);
+        }
         if(day && farmer){
             label(g,v("coins")+" мон.",left+width-49,top+5,SUN,45);
-            label(g,!equipped?"Свободные руки • ПКМ у места": "ПКМ ×"+v("flash")+"    ЛКМ  краска ×"+v("dye"),left+8,top+17,PAPER,width-14);
+            label(g,!equipped?"Свободные руки • ПКМ у места": "ПКМ • выстрел   ЛКМ • краска ×"+v("dye"),left+8,top+17,PAPER,width-14);
             int y=top+32;
             for(int i=0;i<3;i++){
                 var j=JOBS[job(v("order"),i)];
@@ -139,7 +150,7 @@ public final class FieldBook {
             String shop=headTo(0,0);
             label(g,"ЛАВКА   "+(shop),right+8,top+5,SUN,94);
             label(g,"Патроны и защита",right+8,top+17,PAPER,94);
-            if(v("mode")==2 && v("solo")==1)label(g,"Маяки  "+v("lit")+"/3",right+8,top+37,SUN,90);
+            if(v("mode")==2 && v("solo")==1)label(g,"V • начать ночь",right+8,top+37,SUN,90);
         }else if(day){
             int food=v("food"),cap=v("cap");
             label(g,"Еда "+food+"/"+cap,left+width-65,top+5,SUN,60);
@@ -154,15 +165,22 @@ public final class FieldBook {
             int hp=v("lives"),cap=v("hpmax");
             label(g,"♥ "+hp+"/"+cap,left+width-62,top+5,ROSE,58);
             bar(g,left+8,top+16,width-16,hp,cap,ROSE);
-            String tip=farmer&&!equipped?"Выбери «Хутор»":farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0?"Пауза "+((v("cooldown")+1)/2)/10f+" с  •  ×"+v("flash"):"ПКМ • патроны ×"+v("flash")):v("mode")==3?"К чучелу • "+headTo(0,16):"ЛКМ • удар  /  касание";
-            int[] door=Hunt.DOORS[Hunt.nearest(mc.player.getX(),mc.player.getZ())];
+            String tip=farmer&&!equipped?"Выбери «Хутор»":farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0?"Пауза "+((v("cooldown")+1)/2)/10f+" с":v("loaded")==0?"R • перезарядить":"ПКМ • выстрел"):v("mode")==3?"К чучелу • "+headTo(0,16):"ЛКМ • удар  /  касание";
+            int nearest=Hunt.nearest(mc.player.getX(),mc.player.getZ());
+            int[] door=Hunt.DOORS[nearest];
             String dir=headTo(door[0],door[1]);
+            String type=nearest%2==0?"Стог":"Шкаф";
             String status=v("hiding")>0?"Укрытие • "+((v("hiding")+19)/20)+" с   X • выйти":
                 v("hidecd")>0?(farmer?"Укрытие":"Поиск")+" через "+((v("hidecd")+19)/20)+" с":
                 v("spot")>0?(farmer?"X • спрятаться":"X • проверить"):
-                dir.equals("ПКМ")?"Вход с юга":"Укрытие • "+dir;
+                dir.equals("ПКМ")?"Подойди к фонарю":type+" • "+dir+"   X рядом";
             tile(g,left,top+62,width,17,MINT);
             label(g,status,left+8,top+67,MINT,width-16);
+            if(w>=454 && v("spot")>0&&v("hidecd")==0&&v("hiding")==0){
+                String call=farmer?"X • спрятаться":"X • обыскать";
+                tile(g,w/2-53,h/2-32,106,17,MINT);
+                label(g,call,w/2-45,h/2-27,MINT,90);
+            }
             if(v("hiding")>0)tip="Тихо… Тебя могут найти";
             label(g,tip,left+8,top+24,PAPER,width-16);
             if(farmer){
@@ -217,14 +235,14 @@ public final class FieldBook {
         }
     }
     static final class Store extends Screen {
-        final Button[] buttons=new Button[3];
-        final ItemStack[] icons={new ItemStack(Items.GLOWSTONE_DUST),new ItemStack(Items.LEATHER_CHESTPLATE),new ItemStack(Items.LEATHER_BOOTS)};
+        final Button[] buttons=new Button[4];
+        final ItemStack[] icons={new ItemStack(Items.GLOWSTONE_DUST),new ItemStack(Items.LEATHER_CHESTPLATE),new ItemStack(Items.LEATHER_BOOTS),new ItemStack(Items.GOLD_INGOT)};
         Store(){super(Component.literal("Лавка Марты"));}
         public boolean isPauseScreen(){return false;}
         protected void init(){
-            for(int i=0;i<3;i++){
+            for(int i=0;i<buttons.length;i++){
                 final int item=i;
-                buttons[i]=addRenderableWidget(new PriceButton(width/2+57,height/2-51+i*38,74,"Купить",b->{
+                buttons[i]=addRenderableWidget(new PriceButton(width/2+57,height/2-57+i*30,74,"Купить",b->{
                     if(minecraft.player!=null && shopping())minecraft.player.connection.sendCommand("trigger farm_buy set "+(item+1));
                 }));
             }
@@ -246,18 +264,18 @@ public final class FieldBook {
             label(g,night?"НОЧЬ":"ДЕНЬ",x+122,y+16,accent,44);
             g.renderItem(new ItemStack(Items.GOLD_NUGGET),x+206,y+11);
             label(g,v("coins")+" мон.",x+227,y+16,SUN,54);
-            for(int i=0;i<3;i++){
-                int row=y+40+i*38;
-                boolean full=i==0?v("flash")>=(night?8:6):v(i==1?"vest":"boots")>0;
+            for(int i=0;i<buttons.length;i++){
+                int row=y+36+i*30;
+                boolean full=i==0||i==3?v("flash")+(i==3?3:1)>(night?8:6):v(i==1?"vest":"boots")>0;
                 int missing=COST[i]-v("coins");
                 buttons[i].active=!full && missing<=0;
-                String caption=full?(i==0?"Максимум":"Куплено"):missing>0?"Нужно "+COST[i]:"Купить • "+COST[i];
+                String caption=full?(i==0||i==3?"Не влезет":"Куплено"):missing>0?"Нужно "+COST[i]:"Купить • "+COST[i];
                 buttons[i].setMessage(Component.literal(caption));
-                g.fill(x+9,row,x+279,row+32,0xff223b40);
-                g.fill(x+12,row+3,x+38,row+29,0xff152e36);
-                g.renderItem(icons[i],x+17,row+8);
-                label(g,ITEMS[i]+(i==0?"   "+v("flash")+(night?"/8":"/6"):""),x+46,row+6,full?MINT:PAPER,148);
-                label(g,INFO[i],x+46,row+18,SOFT,148);
+                g.fill(x+9,row,x+279,row+28,0xff223b40);
+                g.fill(x+12,row+3,x+38,row+25,0xff152e36);
+                g.renderItem(icons[i],x+17,row+6);
+                label(g,ITEMS[i]+(i==0?"   "+v("flash")+(night?"/8":"/6"):""),x+46,row+4,full?MINT:PAPER,148);
+                label(g,INFO[i],x+46,row+16,SOFT,148);
             }
             int sec=v("time");
             label(g,(night?"♥ "+v("lives")+"/"+v("hpmax")+"   •   ":"")+"Осталось "+sec/60+":"+(sec%60<10?"0":"")+sec%60,x+15,y+167,night?ROSE:accent,173);

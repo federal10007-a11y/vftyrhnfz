@@ -246,7 +246,6 @@ for(let i=0;i<3700;i++){
  let x=floor(rnd()*192)-96,z=floor(rnd()*136)-68;
  if(block(x,63,z)===grass&&!get(x,64,z)&&!get(x,65,z))put(x,64,z,pick(['short_grass','short_grass','short_grass','poppy','dandelion','azure_bluet','cornflower']));
 }
-for(const [x,z] of [[-24,0],[24,0],[0,-16]])box(x-1,63,z-1,x+1,63,z+1,'gold_block');
 box(-2,63,61,2,63,65,'red_concrete');
 // Lookout above the southern ridge, isolated from the round.
 box(-15,64,84,15,175,105,'air');
@@ -296,6 +295,7 @@ hides.forEach(([x,z],i)=>{
   if(!bale)box(x+d,64,z,x+d,65,z,'stripped_spruce_log');
  }
  put(x,67,z,'soul_lantern');
+ for(let side of [-1,1])put(x+side,66,z,'warped_planks');
 });
 const reach=new Set(), queue=[[0,16]];
 for(let i=0;i<queue.length;i++){

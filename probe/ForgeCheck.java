@@ -32,6 +32,9 @@ public final class ForgeCheck {
                     if(v.z<-.05 && Math.abs(v.y)<-.7f*v.z && Math.abs(v.x)<-1.23f*v.z)seen++;
                 }
                 DuoTest.check(seen>=2,"paw outside frame "+i+"/"+pose);
+                float scale=stack.last().pose().getScale(new org.joml.Vector3f()).y;
+                float baseline=new float[]{.033f,.035f,.022f,.036f,.018f,.035f}[id];
+                DuoTest.check(Math.abs(scale/baseline-.68f)<.001f,"hand scale "+i+"/"+pose);
             }
         }
         System.out.println("PASS: four animal and five monster hands, both sides, idle, reach and eat");
@@ -40,6 +43,11 @@ public final class ForgeCheck {
         // Check the packaged mesh at both extremes of the idle animation.
         try (var jar=new java.util.zip.ZipFile("mods/farm-masks-forge-1.21.1-"+ModList.get().getModContainerById("farm_masks").orElseThrow().getModInfo().getVersion()+".jar");
              var input=jar.getInputStream(jar.getEntry("assets/farm_masks/khutor.json"))){
+            try(var stream=jar.getInputStream(jar.getEntry("assets/farm_masks/models/item/khutor.json"))){
+                var icon=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(stream)).getAsJsonObject();
+                String path=icon.getAsJsonObject("textures").get("layer0").getAsString();
+                DuoTest.check(path.equals("farm_masks:item/khutor")&&jar.getEntry("assets/farm_masks/textures/item/khutor.png").getSize()>0,"missing item atlas sprite");
+            }
             pawView(jar);
             var model=com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(input)).getAsJsonArray();
             for(float t:new float[]{9.82f,29.45f}){

@@ -74,13 +74,36 @@ public final class Powers {
             note(p,guarded?5:blocked?6:7);
     }
     static void farmer(ServerPlayer p,boolean day,int action){
-        if(!FarmRules.gear(p.getMainHandItem()) || (action!=3 && action!=4))return;
+        boolean held=FarmRules.gear(p.getMainHandItem());
+        int left=score(p,"refill"),loaded=score(p,"loaded"),total=score(p,"flash");
+        if(!held||tag(p,"sheltered")){
+            if(left>0)set(p,"refill",0);
+            return;
+        }
+        if(left>0){
+            set(p,"refill",left-1);
+            if(left==1){
+                set(p,"loaded",Math.min(3,total));
+                sound(p,"item.crossbow.loading_end");
+            }
+            return;
+        }
+        if(action==6){
+            if(loaded>=3){hint(p,"Магазин полон");return;}
+            if(total<=loaded){hint(p,"Нет запаса • купи патроны у Марты");return;}
+            set(p,"refill",30);
+            sound(p,"item.crossbow.loading_start");
+            return;
+        }
+        if(action!=3 && action!=4)return;
         boolean paint=action==4;
         if(paint&&!day || score(p,"cooldown")>0)return;
         String pool=paint?"dye":"flash";
         if(score(p,pool)<=0){hint(p,paint?"Краска закончилась":"Нет патронов • загляни к Марте");return;}
+        if(!paint&&loaded<=0){hint(p,"R • перезарядить");return;}
         var hit=target(p,day);
         if(paint && hit==null)return;
+        if(!paint)set(p,"loaded",loaded-1);
         set(p,pool,score(p,pool)-1);set(p,"cooldown",paint?6:day?10:30);
         sound(p,paint?"entity.slime.squish":"entity.firework_rocket.blast");
         if(hit==null){note(p,7);return;}
@@ -226,7 +249,7 @@ public final class Powers {
         int action=score(p,"power");
         if(action!=0)set(p,"power",0);
         if(p.isSpectator()||phase<1||phase>2)return;
-        if(role==1&&!tag(p,"sheltered"))farmer(p,phase==1,action);
+        if(role==1)farmer(p,phase==1,action);
         if(role==2){
             if(phase==2 && tag(p,"repelled")){
                 if(score(p,"feast")>0)set(p,"feast",0);

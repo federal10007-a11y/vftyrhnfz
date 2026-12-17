@@ -8,7 +8,6 @@ scoreboard players set #result farm 0
 time set 1000
 kill @e[tag=practice]
 function farm:mask/cleanup
-function farm:lamps_off
 execute as @a run function farm:welcome
 
 function farm:feed/stop

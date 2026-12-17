@@ -83,15 +83,19 @@ public enum Mask {
             float target=age<0?0:Math.min(1f,Math.min(age,40-age)/6f);
             graze=Mth.approach(graze,target,.20f);
             float t=(now+p.getId()*37)*.07f;
-            // Follow deliberate looks while idle. Start turning the chest only beyond
-            // the normal neck range, keeping small camera motions out of the model.
-            float yaw=Mth.wrapDegrees(p.yHeadRot-body);
-            float rotation=moving?p.yBodyRot:body+Math.copySign(Math.max(0,Math.abs(yaw)-32),yaw);
-            body=Mth.approachDegrees(body,rotation,moving?10f:4f);
-            float glance=Mth.clamp(Mth.wrapDegrees(p.yHeadRot-body)*.78f,-29f,29f);
-            if(!moving)glance+=3.5f*Mth.sin(t)+2*Mth.sin(t*.47f);
-            heading=Mth.approachDegrees(heading,body+glance*(1-graze),5f);
-            float base=Mth.clamp(p.getXRot()*.48f,-14f,22f)+1.4f*Mth.sin(t*1.6f);
+            // Let the neck lead the body into turns and scan the herd while walking.
+            float gaze=p.yHeadRot;
+            float course=moving && dx*dx+dz*dz>.0001
+                ? (float)Math.toDegrees(Math.atan2(-dx,dz)):body;
+            float yaw=Mth.wrapDegrees(gaze-body);
+            float rotation=moving?course:body+Math.copySign(Math.max(0,Math.abs(yaw)-35),yaw);
+            body=Mth.approachDegrees(body,rotation,moving?8f:3f);
+            float look=Mth.clamp(Mth.wrapDegrees(gaze-body),-42f,42f);
+            float glance=look*.8f+Mth.sin(t*.87f)*(moving?8f:5f)+3f*Mth.sin(t*.41f);
+            heading=Mth.approachDegrees(heading,body+glance*(1-graze),moving?12f:6f);
+            heading=body+Mth.clamp(Mth.wrapDegrees(heading-body),-49f,49f);
+            float base=Mth.clamp(p.getXRot()*.48f,-14f,22f)+1.4f*Mth.sin(t*1.6f)
+                +(moving?2.8f*Mth.sin(t*4f):0f);
             float dip=switch(mask){
                 case SHEEP -> 0;
                 case COW -> 48+4*Mth.sin(t*5);

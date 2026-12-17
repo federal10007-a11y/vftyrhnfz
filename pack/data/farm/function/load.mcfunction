@@ -1,3 +1,5 @@
+scoreboard objectives add loaded dummy
+scoreboard objectives add refill dummy
 scoreboard objectives add cover dummy
 scoreboard objectives add hiding dummy
 scoreboard objectives add hidecd dummy
