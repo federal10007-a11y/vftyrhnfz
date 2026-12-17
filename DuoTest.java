@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.7.1";
+    static final String WORLD="Farm-0.8.0";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -53,6 +53,7 @@ public class DuoTest {
     }
     static java.util.function.Consumer<ServerPlayer> syncAction=p->{};
     static Runnable verifyBreeds=()->{};
+    static Runnable verifyCapture=()->{};
     static Runnable verifyEconomy=()->{};
     static Runnable settle=()->{};
     static Runnable verifyMod=()->{};
@@ -183,6 +184,7 @@ public class DuoTest {
             for(var e:server.overworld().getAllEntities())if(e.isAlive() && e.getTags().contains("herd"))animals++;
             check(animals+k==32+8*(n-3),"herd at "+n+": "+animals);
             verifyEconomy.run();
+            if(n==7)verifyCapture.run();
             command("function farm:finish");
             tick(120);settle.run();
         }

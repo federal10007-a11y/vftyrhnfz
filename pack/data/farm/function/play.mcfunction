@@ -1,3 +1,8 @@
+scoreboard players remove @a[scores={escape=1..}] escape 1
+execute as @a[scores={escape=1}] run attribute @s minecraft:generic.movement_speed modifier remove farm:run
+scoreboard players remove @a[scores={dazed=1..}] dazed 1
+execute as @a[scores={dazed=1}] run attribute @s minecraft:generic.movement_speed modifier remove farm:caught
+execute unless entity @a[tag=bound] if entity @e[tag=farm_knot] run kill @e[tag=farm_knot]
 scoreboard players remove @a[scores={claw=1..}] claw 1
 scoreboard players remove @a[scores={noted=1..}] noted 1
 scoreboard players remove @a[scores={cooldown=1..}] cooldown 1

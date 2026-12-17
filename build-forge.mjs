@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {bake} from './models/bake.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,18 +18,22 @@ for (const item of [...profile.libraries,...vanilla.libraries]) {
     if (fs.existsSync(file)) libraries.add(file);
 }
 const cp = [...libraries].join(path.delimiter);
+const voiceApi=path.resolve('build/voice/api.jar'),voiceMod=path.resolve('build/voice/voicechat.jar');
+for(const [file,hash] of [[voiceApi,'4e7f7a9c8e318a7ce6aea12bac030975d14db7a298fdd1511d61d66c6e634c43'],[voiceMod,'a96fb65f053293e49ecd24a8679ee6e9be5b01dfee207c871997acf2bfdfd368']]){
+ if(!fs.existsSync(file)||createHash('sha256').update(fs.readFileSync(file)).digest('hex')!==hash)throw Error('Check voice test dependency '+file);
+}
 fs.mkdirSync('build',{recursive:true});
 const work = fs.mkdtempSync(path.resolve('build','forge-'));
 console.log(work);
-function run(command, args) {
-    const result = spawnSync(command,args,{cwd:work,stdio:'inherit',timeout:155000});
+function run(command, args, cwd=work) {
+    const result = spawnSync(command,args,{cwd,stdio:'inherit',timeout:155000});
     if (result.status !== 0) throw result.error || new Error(command+' failed');
 }
 function sources(dir) {
     return fs.readdirSync(dir).filter(name=>name.endsWith('.java')).map(name=>path.resolve(dir,name));
 }
 function compile(target,files) {
-    run('javac',['-proc:none','-encoding','UTF-8','-cp',cp+path.delimiter+'classes','-d',target,...files]);
+    run('javac',['-proc:none','-encoding','UTF-8','-cp',[cp,'classes',voiceApi,...(target==='probe'?[voiceMod]:[])].join(path.delimiter),'-d',target,...files]);
 }
 function bundle(target, module, config, file) {
     const manifest = module+'.mf';
@@ -38,8 +43,8 @@ function bundle(target, module, config, file) {
 }
 
 
-const mod='farm-masks-forge-1.21.1-0.7.1.jar';
-const release='Farm-0.7.1.zip';
+const mod='farm-masks-forge-1.21.1-0.8.0.jar';
+const release='Farm-0.8.0.zip';
 const classes=path.join(work,'classes');
 const resources=['META-INF/mods.toml','pack.mcmeta','farm_masks.mixins.json','assets/farm_masks/lang/en_us.json','assets/farm_masks/lang/ru_ru.json'];
 for(const name of resources){
@@ -64,6 +69,7 @@ for (const name of ['DuoTest.java']) {
     checks.push(file);
 }
 compile('probe',checks);
+run('java',['-cp',['mods/'+mod,'probe',voiceMod,cp].join(path.delimiter),'farmcheck.VoiceTest']);
 fs.mkdirSync(path.join(work,'probe/META-INF'));
 fs.copyFileSync(path.join(classes,'pack.mcmeta'),path.join(work,'probe/pack.mcmeta'));
 fs.writeFileSync(path.join(work,'probe/META-INF/mods.toml'),
@@ -75,6 +81,15 @@ fs.writeFileSync(path.join(work,'probe/check.mixins.json'),JSON.stringify({
 bundle('probe','farmcheck','check.mixins.json','mods/probe.jar');
 fs.mkdirSync(path.join(work,'config'));
 fs.writeFileSync(path.join(work,'config/fml.toml'),'earlyWindowControl=false\nversionCheck=false\n');
+// Only the temporary headless probe includes the optional third-party mod.
+const voiceDir=path.join(work,'voice-probe');
+fs.mkdirSync(voiceDir);
+fs.cpSync(path.join(work,'mods'),path.join(voiceDir,'mods'),{recursive:true});
+fs.cpSync(path.join(work,'config'),path.join(voiceDir,'config'),{recursive:true});
+fs.copyFileSync(voiceMod,path.join(voiceDir,'mods','voicechat.jar'));
+run('java',['-Djava.awt.headless=true','-Dfarm.voiceProbe=true','-Dorg.lwjgl.librarypath='+path.join(mc,'versions',version,'natives'),'-XX:ActiveProcessorCount=4','-Xmx1500m',
+    '-cp',cp,profile.mainClass,...profile.arguments.game,'--gameDir',voiceDir,'--version',version],voiceDir);
+if(!fs.existsSync(path.join(voiceDir,'voice-ok'))) throw Error('Voice plugin discovery failed');
 run('jar',['xf',release,'saves']);
 fs.renameSync(path.join(work,'saves'),path.join(work,'verify'));
 run('java',['-Djava.awt.headless=true','-XX:ActiveProcessorCount=4','-Xmx2400m',

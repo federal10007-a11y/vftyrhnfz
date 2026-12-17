@@ -113,7 +113,7 @@ public final class Powers {
             if(tag(hit,"herd")){
                 hit.removeTag("herd");hit.removeTag("suspect");hit.addTag("farm_vanish");
                 note(p,10);
-            }else run(hit,"function farm:turn/check");
+            }else if(hit instanceof ServerPlayer victim)Capture.reveal(p,victim);
         }else {run(hit,"function farm:hit");note(p,11);}
     }
     static void copy(ServerPlayer p,Entity e,int ticks){
@@ -249,6 +249,8 @@ public final class Powers {
         int action=score(p,"power");
         if(action!=0)set(p,"power",0);
         if(p.isSpectator()||phase<1||phase>2)return;
+        if(tag(p,"revealed")||score(p,"dazed")>0)return;
+        if(Capture.act(p,phase,role,action))return;
         if(role==1)farmer(p,phase==1,action);
         if(role==2){
             if(phase==2 && tag(p,"repelled")){

@@ -1,3 +1,14 @@
+scoreboard objectives add rope dummy
+scoreboard objectives add medkit dummy
+scoreboard objectives add healing dummy
+scoreboard objectives add knots dummy
+scoreboard objectives add untie dummy
+scoreboard objectives add shooter dummy
+scoreboard objectives add escape dummy
+scoreboard objectives add dazed dummy
+scoreboard objectives add lockX dummy
+scoreboard objectives add lockY dummy
+scoreboard objectives add lockZ dummy
 scoreboard objectives add loaded dummy
 scoreboard objectives add refill dummy
 scoreboard objectives add cover dummy

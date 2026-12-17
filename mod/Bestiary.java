@@ -17,7 +17,7 @@ public final class Bestiary extends Screen {
     static final String[] N={"Случайный","Мимик","Обжора","Спринтер","Здоровяк","Мираж","Случайный"};
     static final String[] DAY={"","Ложный след","Бонус за 3-ю еду","Испуг","Стереть следы","Исчезнуть • 2 еды"};
     static final String[] NIGHT={"","Бегущая копия","Съесть • +4 ♥","Рывок","Бросить сено","Исчезнуть • 3 с"};
-    static final String[] DETAIL={"","G бесплатно раз в 30 с","Каждая третья жертва даёт +1","Пугает стадо и ускоряется","Убирает следы в радиусе 4 м","Оставляет копию зверя на 2 с"};
+    static final String[] DETAIL={"","Смена бесплатно раз в 30 с","Каждая третья жертва даёт +1","Пугает стадо и ускоряется","Убирает следы в радиусе 4 м","Оставляет копию зверя на 2 с"};
     static final String[] LORE={"","Двойник отвлекает на 8 с","Побудь у животного 1,5 с","Рывок вперёд до 7 м","F у тюка • Q замедляет врага","Касание прерывает эффект"};
     static final int[] TINT={PAPER,SUN,ROSE,0xffffda68,MINT,0xffd0a6ff};
     int focus=1;
@@ -71,12 +71,14 @@ public final class Bestiary extends Screen {
     @SubscribeEvent public static void key(InputEvent.Key e){
         Minecraft mc=Minecraft.getInstance();
         if(e.getAction()!=GLFW.GLFW_PRESS || mc.screen!=null || mc.player==null || !farmMap() || mc.player.isSpectator())return;
+        if(e.getKey()==GLFW.GLFW_KEY_C && v("online")==7 && v("role")>0){send("power",7);return;}
+        if(e.getKey()==GLFW.GLFW_KEY_J && v("role")==1 && v("phase")==2){send("power",8);return;}
         if(e.getKey()==GLFW.GLFW_KEY_X && v("role")>0){
             if(v("phase")==2)send("coverkey",1);
             else if(v("phase")==1)mc.player.displayClientMessage(Component.literal("Укрытия откроются ночью"),true);
             return;
         }
-        if(e.getKey()==GLFW.GLFW_KEY_H){FieldBook.toggleSize();return;}
+        if(e.getKey()==FarmKeys.SIZE){FieldBook.toggleSize();return;}
         if(e.getKey()==GLFW.GLFW_KEY_B && v("phase")==0){mc.setScreen(new Bestiary());return;}
         if(v("role")!=2 || (v("phase")!=1&&v("phase")!=2))return;
         if(e.getKey()==GLFW.GLFW_KEY_Q)send("power",1);

@@ -2,7 +2,7 @@ scoreboard players enable @a[tag=farmer] farm_job
 scoreboard players enable @a[tag=farmer] farm_buy
 function farm:feed/tick
 scoreboard players remove @a[scores={exposed=1..}] exposed 1
-tag @a[scores={exposed=0}] remove revealed
+execute as @a[tag=beast,tag=revealed,scores={exposed=0}] run function farm:turn/escape
 execute if score #mode farm matches 2 if score #solo farm matches 1 run function farm:turn/training
 scoreboard players set #ready farm 1
 execute as @a[tag=beast] unless score @s food >= #max farm run scoreboard players set #ready farm 0

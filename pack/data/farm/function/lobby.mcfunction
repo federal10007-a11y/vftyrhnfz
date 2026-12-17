@@ -1,3 +1,4 @@
+kill @e[tag=farm_knot]
 kill @e[tag=illusion]
 kill @e[tag=scarecrow]
 execute as @a run function farm:turn/reset

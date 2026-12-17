@@ -1,5 +1,7 @@
 {
   "key.farm_masks.eat": "Ферма • Еда или перезарядка",
   "key.farm_masks.morph": "Ферма • Смена облика",
-  "key.farm_masks.turn": "Ферма • Превращение"
+  "key.farm_masks.turn": "Ферма • Превращение",
+  "key.farm_masks.turn_voice": "Ферма • Превращение",
+  "key.farm_masks.morph_voice": "Ферма • Смена облика"
 }

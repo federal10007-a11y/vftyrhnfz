@@ -36,12 +36,12 @@ tag @e[tag=herd] add suspect
 tag @a[tag=beast] add suspect
 title @a[tag=farmer] subtitle {"text":"Хутор • слот 1    Работа • пустая рука","color":"yellow"}
 title @a[tag=farmer] title {"text":"ФЕРМЕР","color":"green"}
-title @a[tag=beast] subtitle {"text":"R • еда    G • смена    V • ночь","color":"gold"}
+title @a[tag=beast] subtitle {"text":"R • еда    Q • талант","color":"gold"}
 title @a[tag=beast] title {"text":"МОНСТР","color":"red"}
-tellraw @a[tag=beast] {"text":"Q • талант. R • еда. G • смена облика. V • ночь при полной сытости. F5 • вид со стороны.","color":"gold"}
+tellraw @a[tag=beast] {"text":"Q • талант. R • еда. Смена облика и начало ночи — клавиши на экране. F5 • вид со стороны.","color":"gold"}
 tellraw @a[tag=farmer] {"text":"Следуй по стрелкам. Выбери пустую ячейку и нажми ПКМ у фонаря. ПКМ по Марте в центре — лавка днём и ночью. ПКМ по цели. ЛКМ • краска. Ночью новый запас.","color":"aqua"}
 execute if score #mode farm matches 3 run tellraw @a {"text":"Тренировка • для досрочной ночи без полной сытости встань на красную площадку на юге.","color":"yellow"}
-execute if score #mode farm matches 2 if score #solo farm matches 1 run tellraw @a {"text":"Тренировка фермера • V • начать ночь, когда будешь готов.","color":"yellow"}
+execute if score #mode farm matches 2 if score #solo farm matches 1 run tellraw @a {"text":"Тренировка фермера • клавиша ночи показана справа.","color":"yellow"}
 execute as @a at @s run playsound block.bell.use master @s ~ ~ ~ 1 1
 execute as @a[tag=farmer] run attribute @s minecraft:generic.scale modifier add farm:farmer 0 add_value
 execute as @a[tag=farmer] run function farm:gear
@@ -56,3 +56,5 @@ execute if score #event farm matches 2 run tellraw @a {"text":"Вдалеке з
 execute if score #event farm matches 3 run tellraw @a {"text":"Мельница крутится всё быстрее…","color":"green"}
 
 scoreboard players set @a[tag=farmer] loaded 3
+
+execute if score #online farm matches 7 run tellraw @a {"text":"Два монстра • C вблизи для захвата верёвкой или спасения напарника.","color":"yellow"}

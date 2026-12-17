@@ -1,3 +1,11 @@
+execute as @a[tag=revealed] run attribute @s minecraft:generic.movement_speed modifier remove farm:caught
+execute as @a[scores={dazed=1..}] run attribute @s minecraft:generic.movement_speed modifier remove farm:caught
+execute as @a[scores={escape=1..}] run attribute @s minecraft:generic.movement_speed modifier remove farm:run
+tag @a remove revealed
+scoreboard players set @a exposed 0
+scoreboard players set @a dazed 0
+scoreboard players set @a escape 0
+scoreboard players set @a untie 0
 scoreboard players set @a[tag=farmer] loaded 3
 scoreboard players set @a refill 0
 scoreboard players set @a claw 0

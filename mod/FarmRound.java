@@ -23,11 +23,11 @@ public final class FarmRound {
         new Job("Сбор овощей",27,40,3,false),
         new Job("Дрова для дома",26,-38,3,false)
     };
-    public static final String[] ITEMS={"Патрон","Стёганый жилет","Сапоги","Запасной магазин"};
-    public static final int[] COST={1,4,3,3};
-    public static final String[] INFO={"В запас • зарядить на R","Поглотит первый удар","Быстрый бег ночью","3 патрона в запас • R"};
+    public static final String[] ITEMS={"Патрон","Стёганый жилет","Сапоги","Запасной магазин","Верёвка","Аптечка"};
+    public static final int[] COST={1,4,3,3,2,3};
+    public static final String[] INFO={"В запас • зарядить на R","Поглотит первый удар","Быстрый бег ночью","3 патрона в запас • R","C • связать днём","J • +5 здоровья ночью"};
     public static final String UI="farm_ui";
-    public static final String[] FIELDS={"phase","role","time","food","cap","wait","flash","cooldown","lives","hpmax","coins","vest","boots","safe","order","done","parcel","mode","ready","bite","lit","reason","exposed","solo","breed","wish","skillcd","growcd","dye","hidden","hay","feast","meals","stun","claw","note","noted","job0","job1","job2","round","hiding","hidecd","spot","outside","zone","event","state","eta","loaded","refill"};
+    public static final String[] FIELDS={"phase","role","time","food","cap","wait","flash","cooldown","lives","hpmax","coins","vest","boots","safe","order","done","parcel","mode","ready","bite","lit","reason","exposed","solo","breed","wish","skillcd","growcd","dye","hidden","hay","feast","meals","stun","claw","note","noted","job0","job1","job2","round","hiding","hidecd","spot","outside","zone","event","state","eta","loaded","refill","online","rope","medkit","healing","held","untie","dazed","escape","rescue","tieX","tieZ","knots","tieTime"};
     private static final Map<ServerPlayer,FarmRound> rounds=new WeakHashMap<>();
     private final int[] previous=new int[FIELDS.length];
     private final int[] boards=new int[3];
@@ -62,7 +62,10 @@ public final class FarmRound {
     }
     private void buy(ServerPlayer p,int item){
         if(!nearMerchant(p) || item<0 || item>=COST.length)return;
-        String key=switch(item){case 0,3->"flash";case 1->"vest";default->"boots";};
+        if(item==4 && (global(p,"online")!=7||global(p,"phase")!=1||Capture.find(p,"bound")!=null)){
+            feedback(p,"Верёвка нужна днём при двух монстрах",false);return;
+        }
+        String key=switch(item){case 0,3->"flash";case 1->"vest";case 4->"rope";case 5->"medkit";default->"boots";};
         int coins=score(p,"coins"), owned=score(p,key);
         int amount=item==3?3:1;
         if(owned+amount>((item==0||item==3)?(global(p,"phase")==2?8:6):1)){feedback(p,"Уже куплено или запас полон",false);return;}
@@ -121,16 +124,18 @@ public final class FarmRound {
                 break;
             }
         }
+        if(phase==1||phase==2)Capture.tick(p,phase);
         if(phase==2 && role>0 && !p.isSpectator() && board.getObjective("coverkey")!=null)Hunt.tick(p,role);
         if(board.getObjective("power")!=null)Powers.update(p,phase,role);
         int request=score(p,"farm_job");
         if(request!=0)set(p,"farm_job",0);
         int buy=score(p,"farm_buy");
         if(buy!=0)set(p,"farm_buy",0);
-        if((phase==1 || phase==2) && role==1 && !p.isSpectator()){
+        if((phase==1 || phase==2) && role==1 && !p.isSpectator() && score(p,"dazed")==0){
             if(buy>0 && score(p,"cover")==0)r.buy(p,buy-1);
             if(phase==1 && request>0)r.work(p,request);
         }
+        int[] tie=Capture.status(p,role);
         int[] values={phase,role,global(p,"sec"),score(p,"food"),global(p,"max"),score(p,"waitsec"),
             score(p,"flash"),score(p,"cooldown"),score(p,"lives"),score(p,"hpmax"),score(p,"coins"),
             score(p,"vest"),score(p,"boots"),score(p,"safe"),r.order,r.done,r.parcel,
@@ -138,7 +143,9 @@ public final class FarmRound {
             score(p,"breed"),score(p,"wish"),score(p,"skillcd"),score(p,"growcd"),score(p,"dye"),score(p,"hidden"),score(p,"hay"),score(p,"feast"),score(p,"meals"),
             score(p,"stunned"),score(p,"claw"),score(p,"note"),score(p,"noted"),r.boards[0],r.boards[1],r.boards[2],id,
             score(p,"hiding"),score(p,"hidecd"),score(p,"spot"),score(p,"outside"),global(p,"zone"),
-            global(p,"event"),global(p,"eventstate"),(global(p,"clock")-global(p,global(p,"eventstate")<2?"due":"end")+19)/20,score(p,"loaded"),score(p,"refill")};
+            global(p,"event"),global(p,"eventstate"),(global(p,"clock")-global(p,global(p,"eventstate")<2?"due":"end")+19)/20,score(p,"loaded"),score(p,"refill"),
+            global(p,"online"),score(p,"rope"),score(p,"medkit"),score(p,"healing"),p.getTags().contains("bound")?1:0,
+            score(p,"untie"),score(p,"dazed"),score(p,"escape"),tie[0],tie[1],tie[2],tie[3],tie[4]};
         for(int i=0;i<values.length;i++)if(r.previous[i]!=values[i]){
             p.connection.send(new ClientboundSetScorePacket(FIELDS[i],UI,values[i],Optional.empty(),Optional.empty()));
             r.previous[i]=values[i];

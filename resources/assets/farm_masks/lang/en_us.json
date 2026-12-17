@@ -1,5 +1,7 @@
 {
   "key.farm_masks.eat": "Farm • Consume",
   "key.farm_masks.morph": "Farm • Change disguise",
-  "key.farm_masks.turn": "Farm • Transform"
+  "key.farm_masks.turn": "Farm • Transform",
+  "key.farm_masks.turn_voice": "Farm • Transform",
+  "key.farm_masks.morph_voice": "Farm • Change disguise"
 }

@@ -79,6 +79,12 @@ public final class ForgeCheck {
                 throw new AssertionError("Farm Masks failed to register");
             }
             System.out.println("Forge registered "+info.getDisplayName()+" "+info.getVersion());
+            if(Boolean.getBoolean("farm.voiceProbe")){
+                VoiceDiscovery.verify();
+                java.nio.file.Files.createFile(java.nio.file.Path.of("voice-ok"));
+                System.exit(0);
+                return;
+            }
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.start();
             DuoTest.registerPlayer = player -> ((TestRoster)DuoTest.server.getPlayerList())
                 .farmcheckPlayers().add(player);
@@ -90,6 +96,7 @@ public final class ForgeCheck {
             DuoTest.syncAction=farm.FarmRound::tick;
             DuoTest.verifyBreeds=BreedTest::test;
             DuoTest.verifyEconomy=EconomyTest::run;
+            DuoTest.verifyCapture=CaptureTest::run;
             DuoTest.settle=MaskTest::settle;
             DuoTest.verifyMod=MaskTest::run;
             DuoTest.verifyHealth=MaskTest::hearts;

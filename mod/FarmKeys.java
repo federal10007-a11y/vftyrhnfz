@@ -11,9 +11,11 @@ import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(modid=FarmMasks.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class FarmKeys {
-    private static final KeyMapping TURN=key("turn",GLFW.GLFW_KEY_V);
+    static final boolean VOICE=net.minecraftforge.fml.ModList.get().isLoaded("voicechat");
+    static final KeyMapping TURN=key(VOICE?"turn_voice":"turn",VOICE?GLFW.GLFW_KEY_Y:GLFW.GLFW_KEY_V);
+    static final int SIZE=VOICE?GLFW.GLFW_KEY_U:GLFW.GLFW_KEY_H;
     private static final KeyMapping EAT=key("eat",GLFW.GLFW_KEY_R);
-    private static final KeyMapping MORPH=key("morph",GLFW.GLFW_KEY_G);
+    static final KeyMapping MORPH=key(VOICE?"morph_voice":"morph",VOICE?GLFW.GLFW_KEY_K:GLFW.GLFW_KEY_G);
 
     private static KeyMapping key(String action,int code){
         return new KeyMapping("key.farm_masks."+action,code,"key.categories.gameplay");

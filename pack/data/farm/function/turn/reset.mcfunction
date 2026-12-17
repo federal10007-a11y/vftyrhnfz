@@ -1,3 +1,19 @@
+execute if entity @s[tag=bound] run spectate
+execute if entity @s[tag=bound] run gamemode adventure @s
+tag @s remove bound
+attribute @s minecraft:generic.movement_speed modifier remove farm:caught
+attribute @s minecraft:generic.movement_speed modifier remove farm:run
+scoreboard players set @s rope 0
+scoreboard players set @s medkit 0
+scoreboard players set @s healing 0
+scoreboard players set @s knots 0
+scoreboard players set @s untie 0
+scoreboard players set @s shooter 0
+scoreboard players set @s escape 0
+scoreboard players set @s dazed 0
+scoreboard players set @s lockX 0
+scoreboard players set @s lockY 0
+scoreboard players set @s lockZ 0
 scoreboard players set @s loaded 0
 scoreboard players set @s refill 0
 execute if entity @s[tag=sheltered] run function farm:leave_cover

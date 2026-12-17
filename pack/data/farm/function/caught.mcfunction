@@ -1,3 +1,4 @@
+scoreboard players set @s healing 0
 execute if score @s vest matches 1.. run return run function farm:vest
 scoreboard players remove @s lives 7
 scoreboard players set @s safe 40
