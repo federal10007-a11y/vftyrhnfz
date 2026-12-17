@@ -78,6 +78,7 @@ function pile(x,z){
  box(x,64,z,x+2,65,z+1,hay);put(x+1,66,z,hay);put(x-1,64,z+1,hay);put(x+3,64,z,'composter');
 }
 function street(x,z){
+ if(block(x,63,z)==='water')put(x,63,z,'mossy_cobblestone');
  box(x,64,z,x,67,z,log);put(x,68,z,'dark_oak_slab');put(x+1,67,z,dark);put(x+1,66,z,'lantern[hanging=true]');
 }
 function gable(x,z,w,d,height,wall,roof,kind){
@@ -116,8 +117,8 @@ function gable(x,z,w,d,height,wall,roof,kind){
   put(x+dx,65,z+dz,lamp);
  }
  if(kind==='home'){
-  bench(3,-3,4,'dark_oak_planks');
-  box(x+w-1,64,z+1,x+w-1,65,z+3,'bookshelf');
+  bench(-w+2,-d+2,4,'stripped_oak_wood');
+  box(x+w-1,64,z-1,x+w-1,65,z+3,'bookshelf');
   put(x+w-2,64,z+3,'flower_pot');
  }else if(kind==='barn'){
   box(x-w+1,64,z-4,x-w+2,66,z+3,hay);
@@ -132,15 +133,25 @@ function gable(x,z,w,d,height,wall,roof,kind){
  box(x-w,top,z,x+w,top,z,'spruce_log[axis=x]');
  put(x,top-1,z,'lantern[hanging=true]');
  if(kind==='home'){
-  box(x-w+3,64,z-3,x-w+4,top+7,z-2,'bricks');
-  box(x-4,64,z+2,x+4,64,z+3,'oak_planks');box(x-1,64,z+2,x+1,64,z+3,'air');
-  for(const dx of [-4,4])put(x+dx,65,z+2,lamp);
-  for(const dx of [-w+1,w-1])box(x+dx,64,z+d+2,x+dx,67,z+d+2,fence);
-  box(x-w,68,z+d+1,x+w,68,z+d+2,'spruce_slab');
+  // Two wide entrances, an open aisle and a three-wide flight with a proper landing.
+  box(x-w+1,63,z+d+1,x+w-1,63,z+d+3,'spruce_planks');
+  for(const dx of [-8,8])box(x+dx,64,z+d+3,x+dx,67,z+d+3,trim);
+  box(x-8,68,z+d+1,x+8,68,z+d+3,'spruce_slab[type=top]');
+  box(x-8,67,z+d+3,x+8,67,z+d+3,'spruce_log[axis=x]');
+  put(x-5,66,z+d+3,'lantern[hanging=true]');put(x+5,66,z+d+3,'lantern[hanging=true]');
   box(x-w+1,69,z-d+1,x+w-1,69,z+d-1,pl);
-  box(x-w+2,69,z+1,x-w+4,69,z+5,'air');
-  for(let n=0;n<6;n++)box(x-w+3,64+n,z+6-n,x-w+4,64+n,z+6-n,'oak_stairs[facing=north]');
-  box(x-2,70,z+d,x+2,72,z+d,'light_blue_stained_glass');put(x,70,z-1,lamp);
+  const sx=x+3, first=z+3;
+  box(sx,64,first-5,sx+2,72,first+1,'air');
+  for(let n=0;n<6;n++){
+   if(n>0)box(sx,64,first-n,sx+2,63+n,first-n,pl);
+   box(sx,64+n,first-n,sx+2,64+n,first-n,'oak_stairs[facing=north]');
+  }
+  box(sx,69,first-7,sx+2,69,first-6,pl);
+  box(sx-1,70,first-5,sx-1,70,first+1,'spruce_fence');
+  box(sx+3,70,first-5,sx+3,70,first+1,'spruce_fence');
+  box(sx,70,first+1,sx+2,70,first+1,'spruce_fence');
+  box(x-2,70,z+d,x+2,72,z+d,'light_blue_stained_glass');
+  box(x-w+2,64,z-3,x-w+2,75,z-2,'bricks');put(x-w+2,76,z-2,'brick_slab');
  }
  if(kind==='barn'){
    for(const dx of [-w+4,w-4]){box(x+dx,64,z,x+dx,69,z,log);box(x+dx-2,70,z-d+1,x+dx+2,70,z+d-1,pl);pile(x+dx-1,z+4)}
@@ -183,6 +194,16 @@ for(let s=0;s<4;s++)for(let j=1;j<=10;j++)for(let i=0;i<=(j>2?2:0);i++){
  const angle=s*Math.PI/2,offset=floor(j*.4)+i;
  put(81+round(j*cos(angle)-offset*sin(angle)),78+round(j*sin(angle)+offset*cos(angle)),-9,i===0||j===10?dark:'white_wool');
 }
+// The windmill braces follow each blade, bridging the diagonal cloth back to the axle.
+for(let s=0;s<4;s++){
+ const a=s*Math.PI/2;
+ let px=81,py=78;
+ for(let j=1;j<=10;j++){
+  const dx=floor(j*.4),x=81+round(j*cos(a)-dx*sin(a)),y=78+round(j*sin(a)+dx*cos(a));
+  box(min(px,x),min(py,y),-10,max(px,x),max(py,y),-10,'stripped_spruce_wood');
+  px=x;py=y;
+ }
+}
 put(81,78,-8,'gold_block');
 for(const s of [-1,1]){box(81+s*5,70,-17,81+s*5,72,-17,'cyan_stained_glass');put(81+s*2,64,-16,lamp)}
 function crops(x,z,X,Z,crop){
@@ -192,7 +213,7 @@ function crops(x,z,X,Z,crop){
   if(ditch){if(j===z||j===Z)put(i,64,j,'lily_pad');continue}
   put(i,64,j,crop+'[age='+pick([5,6,7,7,7])+']');
  }
- for(const i of [x,X])for(const j of [z,Z]){put(i,64,j,log);put(i,65,j,lamp)}
+ for(const i of [x,X])for(const j of [z,Z]){put(i,63,j,'cobblestone');put(i,64,j,log);put(i,65,j,lamp)}
 }
 crops(15,-19,44,-4,'wheat');crops(14,22,29,38,'carrots');crops(34,22,47,38,'potatoes');
 crops(14,47,44,54,'wheat');
@@ -225,9 +246,13 @@ for(const x of [-4,4]){
 }
 box(-4,64,-1,4,64,-1,'stripped_oak_log');
 box(-5,68,-1,5,68,-1,dark);
+// A continuous timber frame supports all awning rows and hanging lanterns.
+for(const dx of [-5,5])box(dx,68,-7,dx,68,1,'spruce_log[axis=z]');
+for(const z of [-7,-5,-3,-1,0,1])box(-5,68,z,5,68,z,'spruce_log[axis=x]');
 for(let x=-6;x<=6;x++){
  const cloth=floor((x+6)/2)%2===0?'orange_wool':'white_wool';
- for(let z=-8;z<=1;z++)put(x,71-floor(abs(z+4)*.5),z,cloth);
+ for(let z=-8;z<=1;z++)put(x,z>=-6&&z<=-1?70:69,z,cloth);
+ put(x,70,-7,cloth);put(x,70,0,cloth);
  put(x,68,1,cloth);
 }
 for(const s of [-1,1]){
@@ -258,15 +283,18 @@ for(const [x,z] of [[-4,-23],[30,11],[35,43],[-31,54],[74,-32]]){
  put(x+1,64,z,'fern');
 }
 // The farmhouse is a two-storey shortcut with a reading loft.
-for(const x of [18,34]){
+for(const x of [18,35]){
  box(x,70,-54,x,71,-50,'bookshelf');
  box(x,70,-46,x+1,70,-45,'red_wool');
  put(x,71,-46,'white_carpet');
  put(x,70,-48,lamp);
 }
-box(24,70,-52,28,70,-50,'green_carpet');
-box(24,64,-53,28,64,-52,'dark_oak_slab');
-put(27,65,-52,'flower_pot');
+box(23,70,-54,27,70,-52,'green_carpet');
+box(18,64,-49,20,64,-49,'dark_oak_planks');
+put(18,65,-49,'flower_pot');
+road(26,-59,26,-58,1,'packed_mud');
+road(26,-37,26,-24,2,'packed_mud');
+road(13,-38,39,-38,1,'coarse_dirt');
 for(let i=0;i<3700;i++){
  let x=floor(rnd()*192)-96,z=floor(rnd()*136)-68;
  if(block(x,63,z)===grass&&!get(x,64,z)&&!get(x,65,z))put(x,64,z,pick(['short_grass','short_grass','short_grass','poppy','dandelion','azure_bluet','cornflower']));
@@ -315,15 +343,23 @@ hides.forEach(([x,z],i)=>{
  const bale=i%2===0;
  box(x-1,64,z-1,x+1,65,z,bale?hay:trim);
  box(x,64,z,x,65,z,'air');
- put(x,63,z,'warped_planks');
- put(x,63,z+1,'warped_planks');
- box(x-1,66,z-1,x+1,66,z,bale?hay:dark);
- for(let d of [-1,1]){
-  put(x+d,67,z-1,bale?hay:'spruce_slab');
-  if(!bale)box(x+d,64,z,x+d,65,z,'stripped_spruce_log');
+ if(bale){put(x,63,z,'coarse_dirt');put(x,63,z+1,'coarse_dirt');}
+ if(bale){
+  box(x-1,66,z-1,x+1,66,z,hay);
+  put(x-1,67,z-1,hay);
+  put(x,67,z,'soul_lantern');
+  put(x+1,64,z-1,'spruce_trapdoor[facing=east,open=true]');
+ }else{
+  const wood=i===1||i===9?'oak':'spruce';
+  box(x-1,63,z-1,x+1,63,z+1,wood+'_planks');
+  box(x-1,64,z-1,x+1,65,z-1,'stripped_'+wood+'_wood');
+  for(const side of [-1,1]){
+   box(x+side,64,z,x+side,65,z,wood+'_planks');
+   for(const h of [64,65])put(x+side,h,z+1,wood+'_trapdoor[facing='+(side<0?'east':'west')+',half=bottom,open=true]');
+  }
+  box(x-1,66,z-1,x+1,66,z,wood+'_slab[type=top]');
+  put(x,67,z,'soul_lantern');
  }
- put(x,67,z,'soul_lantern');
- for(let side of [-1,1])put(x+side,66,z,'warped_planks');
 });
 const caches=JSON.parse(fs.readFileSync('mod/FarmRound.java','utf8').match(/CACHES=(.*);/)[1].replaceAll('{','[').replaceAll('}',']'));
 for(const [x,z] of caches){
@@ -356,6 +392,28 @@ function enclosure(x,z,X,Z,bottom,top){
 }
 enclosure(-104,-76,104,76,48,175);
 enclosure(-13,84,13,104,63,91);
+const stairs=Array.from({length:6},(_,n)=>[29,64+n,-46-n]);
+for(const [x,y,z] of stairs)for(let dx=0;dx<3;dx++)
+ if(!block(x+dx,y,z).startsWith('oak_stairs[facing=north')||get(x+dx,y+1,z)||get(x+dx,y+2,z))
+  throw Error('Blocked house stair '+[x+dx,y,z]);
+for(let x=29;x<=31;x++)if(block(x,69,-52)!==pl||get(x,70,-52)||get(x,71,-52))throw Error('Blocked upstairs landing');
+// A group of blocks can float even when none of its members is isolated.
+const grounded=new Set(), blocksToCheck=[];
+function supportAt(x,y,z){
+ if(abs(x)>102||abs(z)>74||y<60||y>105)return;
+ const b=block(x,y,z),n=index(x,y,z);
+ if(grounded.has(n)||!supports(b)||/leaves|wheat|carrots|potatoes|water|lily|snow/.test(b))return;
+ grounded.add(n);blocksToCheck.push([x,y,z]);
+}
+for(let x=-102;x<=102;x++)for(let z=-74;z<=74;z++)supportAt(x,60,z);
+for(let i=0;i<blocksToCheck.length;i++){
+ const [x,y,z]=blocksToCheck[i];
+ for(const [dx,dy,dz] of faces)supportAt(x+dx,y+dy,z+dz);
+}
+for(let x=-96;x<=96;x++)for(let z=-62;z<=62;z++)for(let y=64;y<=96;y++){
+ const b=block(x,y,z);
+ if(/lantern|log|wool|brick|plank|barrel|glass|slab|terracotta|copper/.test(b)&&!grounded.has(index(x,y,z)))throw Error('Floating structure '+[x,y,z,b]);
+}
 const spawns=[];
 const hubs=[[-50,35],[-78,-1],[-80,43],[-19,52],[-31,-8],[13,13],[25,-29],[78,18]];
 for(let i=0;i<64;i++){

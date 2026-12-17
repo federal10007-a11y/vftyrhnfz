@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.8.1";
+    static final String WORLD="Farm-0.8.2";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -58,8 +58,20 @@ public class DuoTest {
     static Runnable settle=()->{};
     static Runnable verifyMod=()->{};
     static java.util.function.BiConsumer<ServerPlayer,Integer> verifyHealth=(p,h)->{};
+    static void verifyStairs(ServerPlayer p){
+        var level=server.overworld();
+        level.getChunk(1,-4);level.getChunk(1,-3);level.getChunk(2,-4);level.getChunk(2,-3);
+        p.teleportTo(30.5,64,-44.7);
+        p.setOnGround(true);
+        for(int i=0;i<52;i++)p.move(net.minecraft.world.entity.MoverType.SELF,new net.minecraft.world.phys.Vec3(0,-.13,-.155));
+        check(p.getY()>69.8&&p.getZ()<-52,"walk upstairs with collision on: "+p.position());
+        for(int i=0;i<59;i++)p.move(net.minecraft.world.entity.MoverType.SELF,new net.minecraft.world.phys.Vec3(0,-.22,.145));
+        check(p.getY()<64.2&&p.getZ()>-46,"walk downstairs with collision on: "+p.position());
+        System.out.println("PASS: house staircase walked in both directions with vanilla collision");
+    }
     static void tests() {
         var host=join("Host");
+        verifyStairs(host);
         host.teleportTo(-4.5,68,91.5);
         tick(45);
         check(score("phase")==0 && score("hold")==0,"green rejects one player");

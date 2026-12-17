@@ -1,7 +1,15 @@
 {
-  "key.farm_masks.eat": "Farm • Consume",
-  "key.farm_masks.morph": "Farm • Change disguise",
-  "key.farm_masks.turn": "Farm • Transform",
-  "key.farm_masks.turn_voice": "Farm • Transform",
-  "key.farm_masks.morph_voice": "Farm • Change disguise"
+  "key.categories.farm_masks": "Stranger on the Farm",
+  "key.farm_masks.eat": "Consume / reload",
+  "key.farm_masks.morph": "Change disguise",
+  "key.farm_masks.turn": "Start night",
+  "key.farm_masks.class": "Pick monster",
+  "key.farm_masks.cover": "Hide / search",
+  "key.farm_masks.heal": "First aid",
+  "key.farm_masks.capture": "Tie / free",
+  "key.farm_masks.size": "HUD size",
+  "key.farm_masks.talent": "Monster ability",
+  "key.farm_masks.hay": "Pick up hay",
+  "key.farm_masks.turn_voice": "Start night",
+  "key.farm_masks.morph_voice": "Change disguise"
 }

@@ -93,6 +93,18 @@ public final class ForgeCheck {
             for(String cl:new String[]{"farm.Bestiary","farm.WorkTable","farm.Stage","net.minecraft.client.renderer.entity.EntityRenderDispatcher","net.minecraft.client.renderer.ItemInHandRenderer"}) Class.forName(cl,false,ForgeCheck.class.getClassLoader());
             DuoTest.contactTick=()->DuoTest.server.getPlayerList().getPlayers().forEach(p->farm.Powers.contact(p,false));
             handView();
+            var keyKind=com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM;
+            int changed=org.lwjgl.glfw.GLFW.GLFW_KEY_F9;
+            var abilities=Class.forName("farm.FarmKeys");
+            for(String name:new String[]{"TURN","SIZE","EAT","MORPH","TALENT","HAY","COVER","CAPTURE","HEAL","CLASS"}){
+                var field=abilities.getDeclaredField(name);field.setAccessible(true);
+                var binding=(net.minecraft.client.KeyMapping)field.get(null);
+                DuoTest.check(!binding.matches(changed,0),"unexpected original binding "+name);
+                binding.setKey(keyKind.getOrCreate(changed));
+                DuoTest.check(binding.matches(changed,0),"remapped binding "+name);
+                binding.setKey(binding.getDefaultKey());
+            }
+            System.out.println("PASS: ten remappable farm keys");
             DuoTest.syncAction=farm.FarmRound::tick;
             DuoTest.verifyBreeds=BreedTest::test;
             DuoTest.verifyEconomy=EconomyTest::run;

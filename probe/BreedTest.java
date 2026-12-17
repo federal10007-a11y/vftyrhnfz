@@ -54,10 +54,21 @@ final class BreedTest {
         check(score("zone")==18,"last five seconds in plaza");
         command("tp @a[tag=farmer] 70.5 64 0.5");
         syncAction.accept(f);check(value(f,"outside")==1,"border warning");
-        command("scoreboard players set @a[tag=farmer] outside 99");
+        int before=value(f,"lives");
+        var spot=f.position();
+        command("scoreboard players set @a[tag=farmer] outside 19");
         syncAction.accept(f);
-        check(value(f,"outside")==0 && f.distanceToSqr(.5,64,.5)<225,"safe return");
-        System.out.println("PASS: hay, wardrobe, search, immunity, timeout, night event, ring and safe return");
+        check(value(f,"lives")==before-3 && f.position().distanceToSqr(spot)<.001 && !f.isSpectator(),"zone deals damage without teleport");
+        command("tp @a[tag=farmer] 0.5 64 15.5");
+        for(int i=0;i<22;i++)syncAction.accept(f);
+        check(value(f,"outside")==0 && value(f,"lives")==before-3,"inside ring is safe");
+        monster.teleportTo(70.5,64,4.5);
+        command("scoreboard players set @a[tag=beast] lives 2");
+        command("scoreboard players set @a[tag=beast] outside 19");
+        var beastSpot=monster.position();
+        syncAction.accept(monster);
+        check(monster.isSpectator() && monster.position().distanceToSqr(beastSpot)<.001,"zone eliminates monster without teleport");
+        System.out.println("PASS: hay, wardrobe, search, timeout and visible ring mechanics without teleport");
     }
     static void test(){
         for(int id=1;id<=5;id++){

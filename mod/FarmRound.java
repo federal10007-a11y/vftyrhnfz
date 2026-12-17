@@ -13,17 +13,17 @@ import net.minecraft.world.entity.npc.Villager;
 public final class FarmRound {
     public record Job(String name,int x,int z,int reward,boolean deliver) {}
     public static final Job[] JOBS={
-        new Job("Сено в амбаре",-46,-39,3,false),
-        new Job("Молоко",-78,-13,6,true),
-        new Job("Шерсть",-48,23,5,true),
-        new Job("Корм свиньям",-78,30,4,false),
-        new Job("Яйца",-19,43,5,true),
-        new Job("Почини мельницу",81,-14,5,false),
+        new Job("Сено в амбаре",-41,-40,3,false),
+        new Job("Молоко",-80,-12,6,true),
+        new Job("Шерсть",-49,22,5,true),
+        new Job("Корм свиньям",-74,31,4,false),
+        new Job("Яйца",-16,43,5,true),
+        new Job("Почини мельницу",83,-15,5,false),
         new Job("Снопы пшеницы",43,-11,2,false),
         new Job("Сбор овощей",20,36,3,false),
-        new Job("Дрова для дома",26,-46,3,false),
-        new Job("Ящики в сарае",-78,-40,3,false),
-        new Job("Настройка инструментов",82,40,4,false)
+        new Job("Дрова для дома",21,-47,3,false),
+        new Job("Ящики в сарае",-75,-42,3,false),
+        new Job("Настройка инструментов",86,39,4,false)
     };
     static final int[][] CACHES={{-21,-37},{-60,-38},{74,47}};
     public static final String[] ITEMS={"Патрон","Стёганый жилет","Сапоги","Запасной магазин","Верёвка","Аптечка"};

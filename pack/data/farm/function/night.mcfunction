@@ -50,9 +50,9 @@ effect give @e[tag=practice] glowing infinite 0 true
 effect give @a[tag=beast] speed infinite 0 true
 effect give @e[tag=practice] speed infinite 3 true
 effect give @e[tag=practice] resistance infinite 5 true
-title @a[tag=beast] subtitle {"text":"Догони фермера • Q • талант","color":"yellow"}
-title @a[tag=farmer] subtitle {"text":"X у голубого фонаря • R перезарядка","color":"aqua"}
-execute if score #mode farm matches 2 if score #solo farm matches 1 run title @a[tag=farmer] subtitle {"text":"Ты у стога. Нажми X, чтобы спрятаться","color":"aqua"}
+title @a[tag=beast] subtitle {"text":"Догони фермера, пока не рассвело","color":"yellow"}
+title @a[tag=farmer] subtitle {"text":"Голубые фонари отмечают укрытия","color":"aqua"}
+execute if score #mode farm matches 2 if score #solo farm matches 1 run title @a[tag=farmer] subtitle {"text":"Ты у стога. Клавиша укрытия показана на экране","color":"aqua"}
 scoreboard players enable @a coverkey
 title @a title {"text":"НОЧЬ","color":"dark_purple","bold":true}
 execute as @a at @s run playsound entity.wolf.howl master @s ~ ~ ~ 0.8 1

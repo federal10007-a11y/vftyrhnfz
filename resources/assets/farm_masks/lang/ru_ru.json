@@ -1,7 +1,15 @@
 {
-  "key.farm_masks.eat": "Ферма • Еда или перезарядка",
-  "key.farm_masks.morph": "Ферма • Смена облика",
-  "key.farm_masks.turn": "Ферма • Превращение",
-  "key.farm_masks.turn_voice": "Ферма • Превращение",
-  "key.farm_masks.morph_voice": "Ферма • Смена облика"
+  "key.categories.farm_masks": "Чужой на ферме",
+  "key.farm_masks.eat": "Еда / перезарядка",
+  "key.farm_masks.morph": "Смена облика",
+  "key.farm_masks.turn": "Начать ночь",
+  "key.farm_masks.class": "Выбор монстра",
+  "key.farm_masks.cover": "Укрытие / осмотр",
+  "key.farm_masks.heal": "Аптечка",
+  "key.farm_masks.capture": "Связать / освободить",
+  "key.farm_masks.size": "Размер интерфейса",
+  "key.farm_masks.talent": "Талант монстра",
+  "key.farm_masks.hay": "Подобрать сено",
+  "key.farm_masks.turn_voice": "Начать ночь",
+  "key.farm_masks.morph_voice": "Смена облика"
 }

@@ -32,6 +32,7 @@ final class Hunt {
         if(use)set(p,"coverkey",0);
         int radius=global(p,"zone");
         if(radius>0)ring(p,radius);
+        if(p.isSpectator())return;
         int cover=score(p,"cover");
         if(cover>0){
             int[] a=DOORS[cover-1];
@@ -71,39 +72,42 @@ final class Hunt {
         run(p,"attribute @s minecraft:generic.scale modifier add farm:shelter 0 add_value");
         run(p,"effect give @s invisibility infinite 0 true");
         move(p,seat,0);
-        hint(p,"Ты спрятался • X для выхода");
+        hint(p,"Ты спрятался");
+    }
+    static final int ZONE_DAMAGE=3, ZONE_INTERVAL=20;
+    private static final net.minecraft.core.particles.DustParticleOptions EDGE=
+        new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f,.48f,.08f),1.15f);
+
+    private static void showEdge(ServerPlayer p,int radius,double dx,double dz,double d){
+        if(Math.abs(d-radius)>35||p.tickCount%8!=0)return;
+        double angle=Math.atan2(dz,dx), start=angle-Math.PI;
+        int points=(int)Math.ceil(2*Math.PI*radius/2.45);
+        for(int n=0;n<points;n++){
+            double a=start+n*(2*Math.PI/points),x=radius*Math.cos(a),z=radius*Math.sin(a);
+            if(Math.hypot(x-dx,z-dz)>32)continue;
+            p.serverLevel().sendParticles(p,EDGE,true,x+.5,65.75,z+.5,6,.09,1.35,.09,0);
+        }
     }
     static void ring(ServerPlayer p,int r){
         double x=p.getX()-.5,z=p.getZ()-.5,d=Math.hypot(x,z);
+        showEdge(p,r,x,z,d);
         int ticks=score(p,"outside");
         if(d<=r){
-            if(ticks>0){set(p,"outside",0);run(p,"effect clear @s glowing");}
+            if(ticks>0)set(p,"outside",0);
             return;
         }
         if(tag(p,"sheltered"))leave(p);
         if(tag(p,"veiled"))run(p,"function farm:unveil");
-        if(ticks%100==0)run(p,"effect give @s glowing 6 0 true");
-        set(p,"outside",++ticks);
-        if(ticks<100 || ticks%5!=0)return;
-        Vec3 best=null;
-        double min=Double.MAX_VALUE;
-        for(int[] gate:new int[][]{{12,0},{-12,0},{0,12},{0,-12}}){
-            for(int j:new int[]{0,2,-2,4,-4}){
-                Vec3 dest=new Vec3(.5+gate[0]+(gate[0]==0?j:0),64,.5+gate[1]+(gate[1]==0?j:0));
-                double dist=p.distanceToSqr(dest);
-                if(dist>=min)continue;
-                var box=p.getBoundingBox().move(dest.subtract(p.position()));
-                if(p.level().noCollision(p,box)&&!p.level().noCollision(p,box.move(0,-.2,0))
-                    &&p.serverLevel().players().stream().noneMatch(q->q!=p&&!q.isSpectator()&&q.distanceToSqr(dest)<3)){
-                    best=dest;min=dist;
-                }
-            }
-        }
-        if(best!=null){
-            move(p,best,p.getYRot());
-            run(p,"effect clear @s glowing");
-            set(p,"outside",0);
-            hint(p,"Колокол вернул тебя на площадь");
+        if(ticks==0)hint(p,"За кольцом! Вернись внутрь, чтобы не терять здоровье");
+        set(p,"outside",ticks+1);
+        if((ticks+1)%ZONE_INTERVAL!=0)return;
+        set(p,"healing",0);
+        int hp=Math.max(0,score(p,"lives")-ZONE_DAMAGE);
+        set(p,"lives",hp);
+        sound(p,"entity.player.hurt");
+        if(hp==0){
+            hint(p,"Ночь настигла тебя за кольцом");
+            run(p,"function farm:observe");
         }
     }
 }

@@ -51,7 +51,7 @@ public final class FieldBook {
     static String headTo(int x,int z){
         var p=Minecraft.getInstance().player;
         double dx=x+.5-p.getX(),dz=z+.5-p.getZ(),d=Math.hypot(dx,dz);
-        if(d<=2.3)return "ПКМ";
+        if(d<=2.3)return FarmKeys.use();
         int dir=Math.floorMod((int)Math.round((Math.toDegrees(Math.atan2(-dx,dz))-p.getYRot())/45),8);
         return new String[]{"↑","↗","→","↘","↓","↙","←","↖"}[dir]+" "+Math.round(d)+" м";
     }
@@ -84,10 +84,25 @@ public final class FieldBook {
         try{drawHud(g,(int)(g.guiWidth()/scale),(int)(g.guiHeight()/scale));}
         finally{g.pose().popPose();}
     }
+    // The diagram shows the whole circle even when the actual edge is far away.
+    static void drawRing(GuiGraphics g,int x,int y,int radius,double dx,double dz,boolean outside){
+        tile(g,x-27,y-27,56,56,outside?ROSE:SUN);
+        double world=Math.max(radius,Math.hypot(dx,dz))/.84;
+        double scale=24/world;
+        int r=(int)Math.round(radius*scale);
+        for(int n=0;n<72;n++){
+            double a=n*(Math.PI/36);
+            int px=x+(int)Math.round(Math.cos(a)*r),pz=y+(int)Math.round(Math.sin(a)*r);
+            g.fill(px,pz,px+2,pz+2,SUN);
+        }
+        g.fill(x-1,y-1,x+2,y+2,SOFT);
+        int px=x+(int)Math.round(dx*scale),pz=y+(int)Math.round(dz*scale);
+        g.fill(px-2,pz-2,px+3,pz+3,outside?ROSE:ICE);
+    }
     static void drawHud(GuiGraphics g,int w,int h){
         var mc=Minecraft.getInstance();
         int phase=v("phase"),role=v("role");
-        if(phase==0 && farmMap()){int x=w/2-92;tile(g,x,7,184,19,SUN);label(g,(FarmKeys.VOICE?"U":"H")+" • Размер   B • "+Bestiary.N[Math.clamp(v("wish"),0,6)],x+9,13,PAPER,167);return;}
+        if(phase==0 && farmMap()){int x=w/2-92;tile(g,x,7,184,19,SUN);label(g,FarmKeys.label(FarmKeys.SIZE)+" • Размер   "+FarmKeys.label(FarmKeys.CLASS)+" • "+Bestiary.N[Math.clamp(v("wish"),0,6)],x+9,13,PAPER,167);return;}
         if(v("held")==1){
             tile(g,w/2-101,8,202,32,SUN);
             label(g,"В ПЛЕНУ   •   Камера напарника",w/2-94,14,SUN,188);
@@ -101,10 +116,13 @@ public final class FieldBook {
         int ev=v("event"),state=v("state"),radius=v("zone"),out=v("outside");
         if(radius>0){
             String where=Math.hypot(mc.player.getX()-.5,mc.player.getZ()-.5)<2.4?"В центре":headTo(0,0);
-            String msg=(out>0?"Тебя видно! Возврат через "+Math.max(0,5-out/20)+" с":"Кольцо • "+radius+" м")+"   "+where;
-            tile(g,w/2-106,h-70,212,18,out>0?ROSE:SUN);
-            bar(g,w/2-103,h-55,206,out>0?100-out:radius-18,out>0?100:114,out>0?ROSE:SUN);
+            double dx=mc.player.getX()-.5,dz=mc.player.getZ()-.5;
+            boolean beyond=Math.hypot(dx,dz)>radius;
+            String msg=(beyond?"За кольцом • −3 ♥/с":"Кольцо • "+radius+" м")+"   "+where;
+            tile(g,w/2-106,h-70,212,18,beyond?ROSE:SUN);
+            bar(g,w/2-103,h-55,206,beyond?20-out%20:radius-18,beyond?20:114,beyond?ROSE:SUN);
             label(g,msg,w/2-98,h-65,PAPER,196);
+            if(w>=420)drawRing(g,w-39,h-92,radius,dx,dz,beyond);
         }else if(ev>=1 && ev<=3 && state<3){
             String hint=switch(ev){case 1->"Ветер крепчает…";case 2->"Вдалеке звенят монеты…";default->"Мельница набирает ход…";};
             String name=switch(ev){case 1->"Попутный ветер";case 2->"Ярмарка";default->"Быстрый ритм";};
@@ -127,21 +145,21 @@ public final class FieldBook {
             if(v("dazed")>0)action="Оглушение • "+((v("dazed")+19)/20)+" с";
             else if(v("escape")>0)action="Защита • "+((v("escape")+19)/20)+" с";
             else if(!day&&farmer&&v("medkit")==1){
-                action=v("healing")>0?"Не двигайся":"J • аптечка";
+                action=v("healing")>0?"Не двигайся":FarmKeys.label(FarmKeys.HEAL)+" • аптечка";
                 info=v("healing")>0?((v("healing")+1)/2)/10f+" с":"2 секунды • +5";
             }else if(rescue==1){
                 action="Захват • "+((v("tieTime")+19)/20)+" с";
-                info=v("rope")==0?"Нужна верёвка":"C • связать";
+                info=v("rope")==0?"Нужна верёвка":FarmKeys.label(FarmKeys.CAPTURE)+" • связать";
             }else if(rescue==2){
-                action=farmer?"Монстр связан":day?"C • развязать":"C • освободить";
+                action=farmer?"Монстр связан":day?FarmKeys.label(FarmKeys.CAPTURE)+" • развязать":FarmKeys.label(FarmKeys.CAPTURE)+" • освободить";
                 info="Узлы "+v("knots")+"/3";
                 if(!farmer){
                     String dir=headTo(v("tieX"),v("tieZ"));
-                    info=(day?v("knots")+"/3  ":"")+(dir.equals("ПКМ")?"Рядом":dir);
+                    info=(day?v("knots")+"/3  ":"")+(dir.equals(FarmKeys.use())?"Рядом":dir);
                 }
-            }else action="Верёвка • C";
+            }else action="Верёвка • "+FarmKeys.label(FarmKeys.CAPTURE);
             if(rescue==1&&farmer&&v("rope")==1){
-                String dir=headTo(v("tieX"),v("tieZ"));if(!dir.equals("ПКМ"))info+=" "+dir;
+                String dir=headTo(v("tieX"),v("tieZ"));if(!dir.equals(FarmKeys.use()))info+=" "+dir;
             }
             tile(g,bx,by,106,info.isEmpty()?17:32,SUN);
             label(g,action,bx+6,by+5,SUN,94);
@@ -158,13 +176,13 @@ public final class FieldBook {
             tile(g,ax,ay,106,32,ammo>0?SUN:ROSE);
             label(g,"Маг. "+ammo+"/3   Запас "+reserve,ax+7,ay+6,PAPER,93);
             String reload=leftTime>0?"Заряжаю • "+((leftTime+1)/2)/10f+" с":
-                ammo==3?"Магазин полон":reserve>0?"R • перезарядить":"Запас у Марты";
+                ammo==3?"Магазин полон":reserve>0?FarmKeys.label(FarmKeys.EAT)+" • перезарядить":"Запас у Марты";
             label(g,reload,ax+7,ay+18,ammo==0?ROSE:SUN,93);
             if(leftTime>0)bar(g,ax+7,ay+27,92,30-leftTime,30,MINT);
         }
         if(day && farmer){
             label(g,v("coins")+" мон.",left+width-49,top+5,SUN,45);
-            label(g,!equipped?"Свободные руки • ПКМ у места": "ПКМ • выстрел   ЛКМ • краска ×"+v("dye"),left+8,top+17,PAPER,width-14);
+            label(g,!equipped?"Свободные руки • "+FarmKeys.use()+" у места": FarmKeys.use()+" • выстрел   "+FarmKeys.attack()+" • краска ×"+v("dye"),left+8,top+17,PAPER,width-14);
             int y=top+32;
             for(int i=0;i<3;i++){
                 var j=JOBS[job(v("order"),i)];
@@ -175,8 +193,8 @@ public final class FieldBook {
                 label(g,(carry?"В лавку • ":"")+j.name(),left+8,y+4,done?SOFT:PAPER,width-56);
                 label(g,done?"Готово":dir,left+width-44,y+4,c,40);
                 int k=job(v("order"),i);
-                int progress=Chores.progress(k,Chores.seed(v("order"),k,v("round")),v("job"+i));
-                String next=active?(equipped?"Выбери пустой слот":"ПКМ • начать"):carry?"ПКМ по Марте":progress+" / "+Chores.total(k);
+                int progress=Chores.progress(k,Chores.seed(v("order"),k,v("round")+v("batch")),v("job"+i));
+                String next=active?(equipped?"Выбери пустой слот":FarmKeys.use()+" • начать"):carry?FarmKeys.use()+" по Марте":progress+" / "+Chores.total(k);
                 label(g,done?"Оплачено":"+"+j.reward()+" мон.   "+next,left+8,y+14,done?MINT:active?ICE:SOFT,width-14);
                 y+=28;
             }
@@ -191,28 +209,27 @@ public final class FieldBook {
             label(g,"Еда "+food+"/"+cap,left+width-65,top+5,SUN,60);
             bar(g,left+8,top+18,width-16,food,cap,SUN);
             tile(g,left,top+32,width,41,ROSE);
-            label(g,v("bite")>0?"Оставайся рядом":v("wait")>0?"R   Еда через "+v("wait")+" с":"ЛКМ / R   Поглотить",left+8,top+37,PAPER,width-16);
+            label(g,v("bite")>0?"Оставайся рядом":v("wait")>0?FarmKeys.label(FarmKeys.EAT)+" • еда через "+v("wait")+" с":FarmKeys.attack()+" / "+FarmKeys.label(FarmKeys.EAT)+" • поглотить",left+8,top+37,PAPER,width-16);
             label(g,v("breed")==1?FarmKeys.MORPH.getTranslatedKeyMessage().getString()+"   Смена • "+(v("growcd")==0?"готово":(v("growcd")+19)/20+" с"):FarmKeys.MORPH.getTranslatedKeyMessage().getString()+"   Смена • 4 еды",left+8,top+49,food>=4||v("breed")==1?PAPER:SOFT,width-16);
             label(g,(v("ready")==1||v("mode")==3&&v("solo")==1)?FarmKeys.TURN.getTranslatedKeyMessage().getString()+"   Начать ночь":food>=cap?"Жди напарника":FarmKeys.TURN.getTranslatedKeyMessage().getString()+"   Нужна сытость",left+8,top+61,(v("ready")==1||v("mode")==3&&v("solo")==1)?SUN:SOFT,width-16);
-            if(v("mode")==3)label(g,"Ночь • площадка "+headTo(0,63),left+8,top+79,SUN,width-16);
             if(v("exposed")>0)label(g,"Оглушён • "+((v("exposed")+19)/20)+" с",left+8,top+79,ROSE,width-16);
         }else{
             int hp=v("lives"),cap=v("hpmax");
             label(g,"♥ "+hp+"/"+cap,left+width-62,top+5,ROSE,58);
             bar(g,left+8,top+16,width-16,hp,cap,ROSE);
-            String tip=farmer&&!equipped?"Выбери «Хутор»":farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0?"Пауза "+((v("cooldown")+1)/2)/10f+" с":v("loaded")==0?"R • перезарядить":"ПКМ • выстрел"):v("mode")==3?"К чучелу • "+headTo(0,16):"ЛКМ • удар  /  касание";
+            String tip=farmer&&!equipped?"Выбери «Хутор»":farmer?(v("flash")<1?"Нет патронов • в лавку":v("cooldown")>0?"Пауза "+((v("cooldown")+1)/2)/10f+" с":v("loaded")==0?FarmKeys.label(FarmKeys.EAT)+" • перезарядить":FarmKeys.use()+" • выстрел"):v("mode")==3?"К чучелу • "+headTo(0,16):FarmKeys.attack()+" • удар  /  касание";
             int nearest=Hunt.nearest(mc.player.getX(),mc.player.getZ());
             int[] door=Hunt.DOORS[nearest];
             String dir=headTo(door[0],door[1]);
             String type=nearest%2==0?"Стог":"Шкаф";
-            String status=v("hiding")>0?"Укрытие • "+((v("hiding")+19)/20)+" с   X • выйти":
+            String status=v("hiding")>0?"Укрытие • "+((v("hiding")+19)/20)+" с   "+FarmKeys.label(FarmKeys.COVER)+" • выйти":
                 v("hidecd")>0?(farmer?"Укрытие":"Поиск")+" через "+((v("hidecd")+19)/20)+" с":
-                v("spot")>0?(farmer?"X • спрятаться":"X • проверить"):
-                dir.equals("ПКМ")?"Подойди к фонарю":type+" • "+dir+"   X рядом";
+                v("spot")>0?(farmer?FarmKeys.label(FarmKeys.COVER)+" • спрятаться":FarmKeys.label(FarmKeys.COVER)+" • проверить"):
+                dir.equals(FarmKeys.use())?"Подойди к фонарю":type+" • "+dir+"   "+FarmKeys.label(FarmKeys.COVER)+" рядом";
             tile(g,left,top+62,width,17,MINT);
             label(g,status,left+8,top+67,MINT,width-16);
             if(w>=454 && v("spot")>0&&v("hidecd")==0&&v("hiding")==0){
-                String call=farmer?"X • спрятаться":"X • обыскать";
+                String call=farmer?FarmKeys.label(FarmKeys.COVER)+" • спрятаться":FarmKeys.label(FarmKeys.COVER)+" • обыскать";
                 tile(g,w/2-53,h/2-32,106,17,MINT);
                 label(g,call,w/2-45,h/2-27,MINT,90);
             }
@@ -309,7 +326,12 @@ public final class FieldBook {
                         g.fill(x+6,y+5,x+28,y+27,0xff152e36);
                         g.renderItem(icons[item],x+9,y+8);
                         label(g,ITEMS[item],x+33,y+5,PAPER,105);
-                        String detail=!allowed(item)?"Днём при двух монстрах":INFO[item];
+                        String detail=!allowed(item)?"Днём при двух монстрах":switch(item){
+                            case 0,3->"В запас • "+FarmKeys.label(FarmKeys.EAT);
+                            case 4->FarmKeys.label(FarmKeys.CAPTURE)+" • связать";
+                            case 5->FarmKeys.label(FarmKeys.HEAL)+" • +5 ночью";
+                            default->INFO[item];
+                        };
                         label(g,detail,x+33,y+17,SOFT,105);
                         String price=!allowed(item)?"Недоступно":full(item)?(item==0||item==3?"Лимит патронов":item==5&&v("medkit")==2?"Использовано":"Куплено"):
                             active?"Купить • "+COST[item]+" мон.":"Не хватает "+(COST[item]-v("coins"))+" мон.";
