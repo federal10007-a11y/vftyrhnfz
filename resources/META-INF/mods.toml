@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[52,53)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="farm_masks"
+version="0.7.0"
+displayName="Farm Masks"
+description='''Чужой на ферме • Маскировка
+Превращает игрока в овцу, корову, свинью или курицу на карте «Чужой на ферме».
+Для примерки встань на фиолетовую площадку в лобби и нажми F5.'''
+
+[[dependencies.farm_masks]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.farm_masks]]
+modId="forge"
+mandatory=true
+versionRange="[52.1.0,53)"
+ordering="NONE"
+side="BOTH"

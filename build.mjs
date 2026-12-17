@@ -1,45 +1,25 @@
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
-import {gunzipSync,gzipSync} from 'node:zlib';
-const base='Farm-0.2.3', world='Farm-0.7.0';
-fs.mkdirSync('build',{recursive:true});
-const dir=fs.mkdtempSync(path.resolve('build/stage-'));
-function jar(...args){
-    const res=spawnSync('jar',args,{cwd:dir,stdio:'inherit'});
-    if(res.status!==0) throw res.error || Error('JDK 21 jar failed');
-}
-jar('xf',path.resolve(base+'.zip'));
-const original=path.join(dir,'mods','farm-masks-forge-1.21.1-0.2.3.jar');
-fs.renameSync(original,path.join(dir,'original.jar'));
-const mod='farm-masks-forge-1.21.1-0.7.0.jar';
-fs.copyFileSync(path.join('build',mod),path.join(dir,'mods',mod));
+import {generateLevel} from './region.mjs';
+
+const world='Farm-0.7.0',mod='farm-masks-forge-1.21.1-0.7.0.jar';
+const work=process.argv[2];
+if(!work||path.dirname(path.resolve(work))!==path.resolve('build')||!path.basename(work).startsWith('forge-'))throw Error('Use node build-forge.mjs');
+const dir=path.join(work,'release');
 const dest=path.join(dir,'saves',world);
-fs.renameSync(path.join(dir,'saves',base),dest);
-const data=path.join(dest,'level.dat');
-const buf=gunzipSync(fs.readFileSync(data));
-// LevelName is stored as a length-prefixed UTF-8 string.
-const prefix=Buffer.from([8,0,9,...Buffer.from('LevelName')]);
-const offset=buf.indexOf(prefix)+prefix.length;
-const len=buf.readUInt16BE(offset);
-const old=buf.toString('utf8',offset+2,offset+2+len);
-if(offset<prefix.length || !old.endsWith('0.2.3')) throw Error('Unexpected level name '+old);
-const pos=buf.indexOf(Buffer.from([3,0,6,...Buffer.from('SpawnZ')]));
-if(pos<0) throw Error('missing spawn');
-buf.writeInt32BE(97,pos+9);
-const name=Buffer.from('Чужой на ферме • 0.7.0');
+fs.mkdirSync(path.join(dir,'mods'),{recursive:true});
+fs.copyFileSync(path.join(work,'mods',mod),path.join(dir,'mods',mod));
 const out=path.join(dest,'region');
-fs.renameSync(out,path.join(dir,'old-region'));
 const generated=spawnSync(process.execPath,['valley.mjs',out,'--preview'],{stdio:'inherit'});
 if(generated.status!==0) throw Error('Generation failed');
-const size=Buffer.alloc(2);
-size.writeUInt16BE(name.length);
-fs.writeFileSync(data,gzipSync(Buffer.concat([buf.subarray(0,offset),size,name,buf.subarray(offset+2+len)])));
-fs.renameSync(path.join(dest,'datapacks','farm'),path.join(dir,'original-pack'));
+generateLevel(path.join(dest,'level.dat'));
 fs.cpSync('pack',path.join(dest,'datapacks','farm'),{recursive:true});
 fs.copyFileSync('ПРОВЕРКА.md',path.join(dir,'ПРОВЕРКА.md'));
 fs.copyFileSync('ИНСТРУКЦИЯ.txt',path.join(dir,'ИНСТРУКЦИЯ.txt'));
 if(spawnSync(process.execPath,['guide.mjs'],{stdio:'inherit'}).status!==0)throw Error('Map guide failed');
 fs.copyFileSync('Farm-map.html',path.join(dir,'Farm-map.html'));
-jar('cfM',path.resolve(world+'.zip'),'mods','saves','ИНСТРУКЦИЯ.txt','ПРОВЕРКА.md','Farm-map.html');
-console.log(world+'.zip');
+const archive=path.join(work,'Farm-0.7.0-r1.zip');
+const packed=spawnSync('jar',['--create','--file',archive,'--no-manifest','--date=2026-12-16T00:00:00Z','mods','saves','ИНСТРУКЦИЯ.txt','ПРОВЕРКА.md','Farm-map.html'],{cwd:dir,stdio:'inherit'});
+if(packed.status!==0)throw Error('Packaging failed');
+console.log(archive);

@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8.5","package":"farm.mixin","compatibilityLevel":"JAVA_21","mixins":["PlayerSize"],"client":["AnimalRenderer","HideHands","FieldOverlay"],"injectors":{"defaultRequire":1}}

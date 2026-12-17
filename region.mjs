@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import {deflateSync} from 'node:zlib';
+import {deflateSync,gzipSync} from 'node:zlib';
 const byte=n=>Buffer.from([n&255]);
 const u16=n=>Buffer.from([n>>8,n&255]);
 const i32=n=>{const x=Buffer.alloc(4);x.writeInt32BE(n);return x};
@@ -66,4 +66,26 @@ export function save(dir,get,names){
   }
   fs.writeFileSync(dir+'/r.'+rx+'.'+rz+'.mca',cat(out));
  }
+}
+
+// World settings use the Minecraft NBT type numbers. No saved players or old world files.
+export function generateLevel(file){
+ const settings=JSON.parse(fs.readFileSync('world-settings.json','utf8'));
+ function payload(t,v){
+  switch(t){
+   case 1:return byte(v);
+   case 2:return u16(v);
+   case 3:return i32(v);
+   case 4:{const b=Buffer.alloc(8);b.writeBigInt64BE(BigInt(v));return b}
+   case 5:{const b=Buffer.alloc(4);b.writeFloatBE(v);return b}
+   case 6:{const b=Buffer.alloc(8);b.writeDoubleBE(v);return b}
+   case 8:return str(v);
+   case 9:return cat([byte(v[0]),i32(v.length-1),...v.slice(1).map(item=>payload(v[0],item))]);
+   case 10:return cat([...Object.entries(v).map(([name,[type,value]])=>tag(type,name,payload(type,value))),byte(0)]);
+   case 11:return cat([i32(v.length),...v.map(i32)]);
+   default:throw Error('Unexpected NBT type '+t);
+  }
+ }
+ if(settings.ScheduledEvents[1].length!==1||settings.Player)throw Error('World must be empty');
+ fs.writeFileSync(file,gzipSync(compound('',tag(10,'Data',payload(10,settings)))));
 }

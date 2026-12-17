@@ -101,9 +101,11 @@ final class EconomyTest {
         command("effect clear @a[tag=farmer] minecraft:speed");
         command("scoreboard players set @a[tag=farmer] boots 0");
         command("scoreboard players set @a[tag=farmer] coins 9");
+        command("scoreboard players set #event farm 2");
         command("scoreboard players set #clock farm 1");
         DuoTest.tick(2);
         check(DuoTest.score("phase")==2,"night for shopping");
+        check(points(p,"coins")==9 && DuoTest.score("eventstate")==0,"missed fair deferred to night");
         buy(p,1);
         check(points(p,"coins")==9,"no remote night shopping");
         p.teleportTo(.5,64,.5);

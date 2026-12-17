@@ -34,28 +34,29 @@ function bundle(target, module, config, file) {
     const manifest = module+'.mf';
     fs.writeFileSync(path.join(work,manifest),
         'Manifest-Version: 1.0\nAutomatic-Module-Name: '+module+'\nMixinConfigs: '+config+'\n\n');
-    run('jar',['--create','--file',file,'--manifest',manifest,'-C',target,'.']);
+    run('jar',['--create','--file',file,'--date=2026-12-16T00:00:00Z','--manifest',manifest,'-C',target,'.']);
 }
 
 
-const base=path.resolve('Farm-0.2.3.zip');
-run('jar',['xf',base,'mods/farm-masks-forge-1.21.1-0.2.3.jar']);
-const old='mods/farm-masks-forge-1.21.1-0.2.3.jar';
 const mod='farm-masks-forge-1.21.1-0.7.0.jar';
-run('jar',['xf',old,'META-INF/mods.toml','pack.mcmeta','farm_masks.mixins.json']);
-const toml='META-INF/mods.toml';
-fs.writeFileSync(path.join(work,toml),read(path.join(work,toml)).replace('version="0.2.3"','version="0.7.0"'));
-const config=path.join(work,'farm_masks.mixins.json');
-const mixins=JSON.parse(read(config));
-mixins.client.push('FieldOverlay');
-fs.writeFileSync(config,JSON.stringify(mixins));
+const release='Farm-0.7.0-r1.zip';
+const classes=path.join(work,'classes');
+const resources=['META-INF/mods.toml','pack.mcmeta','farm_masks.mixins.json','assets/farm_masks/lang/en_us.json','assets/farm_masks/lang/ru_ru.json'];
+for(const name of resources){
+ const dest=path.join(classes,name);
+ fs.mkdirSync(path.dirname(dest),{recursive:true});
+ fs.copyFileSync(path.join('resources',name),dest);
+}
 compile('classes',sources('mod'));
-bake(path.join(work,'classes/assets/farm_masks'));
-fs.renameSync(path.join(work,old),path.join(work,'mods',mod));
-run('jar',['uf','mods/'+mod,toml,'farm_masks.mixins.json','-C','classes','.']);
-fs.copyFileSync(path.join(work,'mods',mod),path.resolve('build',mod));
-const built=spawnSync(process.execPath,['build.mjs'],{stdio:'inherit'});
+bake(path.join(classes,'assets/farm_masks'));
+fs.mkdirSync(path.join(work,'mods'));
+bundle('classes','farm_masks','farm_masks.mixins.json','mods/'+mod);
+const built=spawnSync(process.execPath,['build.mjs',work],{stdio:'inherit'});
 if(built.status!==0) throw Error('Map build failed');
+function check(){
+ run('pwsh',['-NoProfile','-NonInteractive','-File',path.resolve('verify-release.ps1')]);
+}
+check();
 const checks=sources('probe');
 for (const name of ['DuoTest.java']) {
     const file=path.join(work,name);
@@ -64,7 +65,7 @@ for (const name of ['DuoTest.java']) {
 }
 compile('probe',checks);
 fs.mkdirSync(path.join(work,'probe/META-INF'));
-fs.copyFileSync(path.join(work,'pack.mcmeta'),path.join(work,'probe/pack.mcmeta'));
+fs.copyFileSync(path.join(classes,'pack.mcmeta'),path.join(work,'probe/pack.mcmeta'));
 fs.writeFileSync(path.join(work,'probe/META-INF/mods.toml'),
     'modLoader="javafml"\nloaderVersion="[52,)"\nlicense="Private"\n[[mods]]\nmodId="farmcheck"\nversion="1"\n');
 fs.writeFileSync(path.join(work,'probe/check.mixins.json'),JSON.stringify({
@@ -74,10 +75,12 @@ fs.writeFileSync(path.join(work,'probe/check.mixins.json'),JSON.stringify({
 bundle('probe','farmcheck','check.mixins.json','mods/probe.jar');
 fs.mkdirSync(path.join(work,'config'));
 fs.writeFileSync(path.join(work,'config/fml.toml'),'earlyWindowControl=false\nversionCheck=false\n');
-run('jar',['xf',path.resolve('Farm-0.7.0.zip'),'saves']);
+run('jar',['xf',release,'saves']);
 fs.renameSync(path.join(work,'saves'),path.join(work,'verify'));
 run('java',['-Djava.awt.headless=true','-XX:ActiveProcessorCount=4','-Xmx2400m',
     '-cp',cp,profile.mainClass,...profile.arguments.game,'--gameDir',work,'--version',version]);
 if (!fs.existsSync(path.join(work,'verify/passed'))) throw new Error('Forge tests did not finish');
 
-console.log('Verified',mod);
+check();
+fs.copyFileSync(path.join(work,release),path.resolve(release));
+console.log('Verified',mod,release);
