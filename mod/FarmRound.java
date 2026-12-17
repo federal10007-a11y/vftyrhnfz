@@ -13,25 +13,28 @@ import net.minecraft.world.entity.npc.Villager;
 public final class FarmRound {
     public record Job(String name,int x,int z,int reward,boolean deliver) {}
     public static final Job[] JOBS={
-        new Job("Сено в амбаре",-46,-32,3,false),
-        new Job("Молоко",-78,-6,6,true),
-        new Job("Шерсть",-48,30,5,true),
-        new Job("Корм свиньям",-78,37,4,false),
-        new Job("Яйца",-19,50,5,true),
-        new Job("Почини мельницу",81,-6,5,false),
-        new Job("Снопы пшеницы",29,-2,2,false),
-        new Job("Сбор овощей",27,40,3,false),
-        new Job("Дрова для дома",26,-38,3,false)
+        new Job("Сено в амбаре",-46,-39,3,false),
+        new Job("Молоко",-78,-13,6,true),
+        new Job("Шерсть",-48,23,5,true),
+        new Job("Корм свиньям",-78,30,4,false),
+        new Job("Яйца",-19,43,5,true),
+        new Job("Почини мельницу",81,-14,5,false),
+        new Job("Снопы пшеницы",43,-11,2,false),
+        new Job("Сбор овощей",20,36,3,false),
+        new Job("Дрова для дома",26,-46,3,false),
+        new Job("Ящики в сарае",-78,-40,3,false),
+        new Job("Настройка инструментов",82,40,4,false)
     };
+    static final int[][] CACHES={{-21,-37},{-60,-38},{74,47}};
     public static final String[] ITEMS={"Патрон","Стёганый жилет","Сапоги","Запасной магазин","Верёвка","Аптечка"};
     public static final int[] COST={1,4,3,3,2,3};
     public static final String[] INFO={"В запас • зарядить на R","Поглотит первый удар","Быстрый бег ночью","3 патрона в запас • R","C • связать днём","J • +5 здоровья ночью"};
     public static final String UI="farm_ui";
-    public static final String[] FIELDS={"phase","role","time","food","cap","wait","flash","cooldown","lives","hpmax","coins","vest","boots","safe","order","done","parcel","mode","ready","bite","lit","reason","exposed","solo","breed","wish","skillcd","growcd","dye","hidden","hay","feast","meals","stun","claw","note","noted","job0","job1","job2","round","hiding","hidecd","spot","outside","zone","event","state","eta","loaded","refill","online","rope","medkit","healing","held","untie","dazed","escape","rescue","tieX","tieZ","knots","tieTime"};
+    public static final String[] FIELDS={"phase","role","time","food","cap","wait","flash","cooldown","lives","hpmax","coins","vest","boots","safe","order","done","parcel","mode","ready","bite","lit","reason","exposed","solo","breed","wish","skillcd","growcd","dye","hidden","hay","feast","meals","stun","claw","note","noted","job0","job1","job2","round","hiding","hidecd","spot","outside","zone","event","state","eta","loaded","refill","online","rope","medkit","healing","held","untie","dazed","escape","rescue","tieX","tieZ","knots","tieTime","batch"};
     private static final Map<ServerPlayer,FarmRound> rounds=new WeakHashMap<>();
     private final int[] previous=new int[FIELDS.length];
     private final int[] boards=new int[3];
-    private int round=-1, done, parcel, order;
+    private int round=-1, done, parcel, order, batch, found;
     private FarmRound(){Arrays.fill(previous,Integer.MIN_VALUE);}
     public static int job(int order,int slot){
         return (order+switch(slot){case 0->0;case 1->2;default->5;})%JOBS.length;
@@ -70,11 +73,11 @@ public final class FarmRound {
         int amount=item==3?3:1;
         if(owned+amount>((item==0||item==3)?(global(p,"phase")==2?8:6):1)){feedback(p,"Уже куплено или запас полон",false);return;}
         if(coins<COST[item]){feedback(p,"Не хватает монет",false);return;}
-        set(p,"coins",coins-COST[item]);set(p,key,owned+amount);
-        if(item==2 && global(p,"phase")==2){
-            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED,-1,0,false,false));
+        if(item==0||item==3)set(p,key,owned+amount);
+        else if(!p.getInventory().add(FarmKit.create(item,global(p,"id")))){
+            feedback(p,"Освободи место в инвентаре",false);return;
         }
+        set(p,"coins",coins-COST[item]);FarmKit.sync(p);
         feedback(p,"Куплено • "+ITEMS[item],true);
     }
     private void pay(ServerPlayer p,int slot){
@@ -89,9 +92,12 @@ public final class FarmRound {
             if(nearMerchant(p))for(int i=0;i<3;i++)if((parcel&(1<<i))!=0)pay(p,i);
             return;
         }
-        int data=request-1,slot=data/65536,index=data%16;
+        int data=request-1;
+        if(data/262144!=batch)return;
+        data%=262144;
+        int slot=data/65536,index=data%16;
         if(slot>=3||!p.getMainHandItem().isEmpty()||((done|parcel)&(1<<slot))!=0)return;
-        int k=job(order,slot),seed=Chores.seed(order,k,round),old=boards[slot];
+        int k=job(order,slot),seed=Chores.seed(order,k,round+batch),old=boards[slot];
         Job j=JOBS[k];
         if(p.distanceToSqr(j.x+.5,64,j.z+.5)>10.24||old!=(data/16)%4096)return;
         int next=Chores.advance(k,seed,old,index);
@@ -104,6 +110,27 @@ public final class FarmRound {
             feedback(p,"Заказ готов • ПКМ по Марте",true);
         }else pay(p,slot);
     }
+    static boolean cache(ServerPlayer p,net.minecraft.core.BlockPos pos){
+        int idx=-1;
+        for(int i=0;i<CACHES.length;i++)if(pos.getY()==64&&pos.getX()==CACHES[i][0]&&pos.getZ()==CACHES[i][1])idx=i;
+        if(idx<0)return false;
+        if(global(p,"phase")!=1||!FarmKit.active(p)||p.distanceToSqr(pos.getX()+.5,64,pos.getZ()+.5)>20.25)return true;
+        var r=rounds.get(p);
+        if(r==null||r.round!=global(p,"id"))return true;
+        int bit=1<<idx;
+        if((r.found&bit)!=0){feedback(p,"Ты уже проверял эту бочку",false);return true;}
+        r.found|=bit;
+        set(p,"coins",score(p,"coins")+1);
+        feedback(p,"Нашёл припасы • +1 монета",true);
+        return true;
+    }
+    private void refresh(ServerPlayer p){
+        if(!nearMerchant(p)||global(p,"phase")!=1)return;
+        if(done!=7||parcel!=0){feedback(p,"Сначала выполни и сдай все три задания",false);return;}
+        order=(order+1)%JOBS.length;batch++;
+        done=parcel=0;Arrays.fill(boards,0);
+        feedback(p,"Марта выдала три новых задания",true);
+    }
     public static void tick(ServerPlayer p){
         var board=p.getScoreboard();
         var ui=board.getObjective(UI);
@@ -113,7 +140,7 @@ public final class FarmRound {
         int phase=global(p,"phase"),role=p.getTags().contains("farmer")?1:p.getTags().contains("beast")?2:0;
         int id=global(p,"id");
         if(id!=r.round || phase==0){
-            Arrays.fill(r.boards,0);r.round=id;r.done=r.parcel=0;
+            Arrays.fill(r.boards,0);r.round=id;r.done=r.parcel=r.batch=r.found=0;
             r.order=Math.floorMod(id+score(p,"seat"),JOBS.length);
         }
         if(role==1 && FarmRules.gear(p.getOffhandItem())){
@@ -124,6 +151,7 @@ public final class FarmRound {
                 break;
             }
         }
+        FarmKit.sync(p);
         if(phase==1||phase==2)Capture.tick(p,phase);
         if(phase==2 && role>0 && !p.isSpectator() && board.getObjective("coverkey")!=null)Hunt.tick(p,role);
         if(board.getObjective("power")!=null)Powers.update(p,phase,role);
@@ -132,7 +160,9 @@ public final class FarmRound {
         int buy=score(p,"farm_buy");
         if(buy!=0)set(p,"farm_buy",0);
         if((phase==1 || phase==2) && role==1 && !p.isSpectator() && score(p,"dazed")==0){
-            if(buy>0 && score(p,"cover")==0)r.buy(p,buy-1);
+            if(buy>0 && score(p,"cover")==0){
+                if(buy==7)r.refresh(p);else r.buy(p,buy-1);
+            }
             if(phase==1 && request>0)r.work(p,request);
         }
         int[] tie=Capture.status(p,role);
@@ -145,7 +175,7 @@ public final class FarmRound {
             score(p,"hiding"),score(p,"hidecd"),score(p,"spot"),score(p,"outside"),global(p,"zone"),
             global(p,"event"),global(p,"eventstate"),(global(p,"clock")-global(p,global(p,"eventstate")<2?"due":"end")+19)/20,score(p,"loaded"),score(p,"refill"),
             global(p,"online"),score(p,"rope"),score(p,"medkit"),score(p,"healing"),p.getTags().contains("bound")?1:0,
-            score(p,"untie"),score(p,"dazed"),score(p,"escape"),tie[0],tie[1],tie[2],tie[3],tie[4]};
+            score(p,"untie"),score(p,"dazed"),score(p,"escape"),tie[0],tie[1],tie[2],tie[3],tie[4],r.batch};
         for(int i=0;i<values.length;i++)if(r.previous[i]!=values[i]){
             p.connection.send(new ClientboundSetScorePacket(FIELDS[i],UI,values[i],Optional.empty(),Optional.empty()));
             r.previous[i]=values[i];

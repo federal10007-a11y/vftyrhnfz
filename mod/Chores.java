@@ -12,9 +12,10 @@ public final class Chores {
     public static int cell(int seed,int index){return Math.floorMod(index*(seed%2==0?5:7)+seed,12);}
     public static int food(int seed,int step){return Math.floorMod(seed+step*(1+seed%2)+step/3,3);}
     public static int angle(int seed,int state,int i){return (1+(seed/(1+3*i))%3+(state>>(i*2)&3))%4;}
-    public static int total(int id){return switch(id){case 0,5->3;case 2,8->6;default->4;};}
+    static int kind(int id){return id==9?0:id==10?5:id;}
+    public static int total(int id){return switch(kind(id)){case 0,5->3;case 2,8->6;default->4;};}
     public static int progress(int id,int seed,int state){
-        return switch(id){
+        return switch(kind(id)){
             case 0,2,4,6,7->Integer.bitCount(state);
             case 5->(angle(seed,state,0)==0?1:0)+(angle(seed,state,1)==0?1:0)+(angle(seed,state,2)==0?1:0);
             default->state;
@@ -23,7 +24,7 @@ public final class Chores {
     public static int advance(int id,int seed,int state,int index){
         if(index<0||index>=12||progress(id,seed,state)>=total(id))return state;
         int bit=1<<index;
-        return switch(id){
+        return switch(kind(id)){
             case 0 -> index<3?state|bit:state;
             case 1 -> index==((seed+state)&1)?state+1:state;
             case 2 -> index<6?state|bit:state;

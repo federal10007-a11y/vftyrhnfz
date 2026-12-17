@@ -36,13 +36,26 @@ public final class FarmRules {
         if(!onFarm(e.getEntity()))return;
         var level=e.getLevel();
         var state=level.getBlockState(e.getPos());
+        if(e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND && state.is(net.minecraft.world.level.block.Blocks.BARREL)
+            && e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p && FarmRound.cache(p,e.getPos())){
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            e.setCanceled(true);return;
+        }
         if(state.getMenuProvider(level,e.getPos())!=null ||
            state.getBlock() instanceof net.minecraft.world.level.block.FlowerPotBlock){
             e.setCancellationResult(InteractionResult.FAIL);
             e.setCanceled(true);
         }
     }
-    @SubscribeEvent public static void pickup(EntityItemPickupEvent e){
+    @SubscribeEvent public static void trample(net.minecraftforge.event.level.BlockEvent.FarmlandTrampleEvent e){
         if(onFarm(e.getEntity()))e.setCanceled(true);
+    }
+    @SubscribeEvent public static void pickup(EntityItemPickupEvent e){
+        if(!onFarm(e.getEntity()))return;
+        e.setCanceled(true);
+        if(!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p))return;
+        var entity=e.getItem();var stack=entity.getItem();int kind=FarmKit.kind(stack);
+        if(kind==0||!FarmKit.accept(p,stack,kind)||!p.getInventory().add(stack.copy()))return;
+        p.take(entity,1);entity.discard();FarmKit.sync(p);
     }
 }

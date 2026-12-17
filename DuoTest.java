@@ -25,7 +25,7 @@ public class DuoTest {
     static GameTestServer server;
     static java.util.function.Consumer<ServerPlayer> registerPlayer =
         player -> server.getPlayerList().getPlayers().add(player);
-    static final String WORLD="Farm-0.8.0";
+    static final String WORLD="Farm-0.8.1";
     static boolean plain;
     static void command(String cmd) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),cmd);
@@ -69,9 +69,9 @@ public class DuoTest {
         host.teleportTo(-5.5,68,97.5);
         tick(40);
         check(score("mode")==3 && count("beast")==1 && score("phase")==1,"solo monster");
-        host.teleportTo(.5,64,63.5);
-        tick(1);
-        check(score("phase")==2 && score("clock")==1800,"training pad");
+        host.teleportTo(10.5,64,16.5);
+        command("execute as @a[tag=beast] run trigger awaken set 1");tick(1);
+        check(score("phase")==2 && score("clock")==1800,"solo monster V off pad");
         host.teleportTo(.5,64,16.5);tick(1);
         check(score("phase")==3 && score("result")==2,"scarecrow win");
         tick(120);settle.run();

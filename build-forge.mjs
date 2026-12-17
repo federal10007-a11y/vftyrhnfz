@@ -18,7 +18,7 @@ for (const item of [...profile.libraries,...vanilla.libraries]) {
     if (fs.existsSync(file)) libraries.add(file);
 }
 const cp = [...libraries].join(path.delimiter);
-const voiceApi=path.resolve('build/voice/api.jar'),voiceMod=path.resolve('build/voice/voicechat.jar');
+const voiceApi=path.resolve(process.env.FARM_VOICE_DEPS||'build/voice','api.jar'),voiceMod=path.resolve(process.env.FARM_VOICE_DEPS||'build/voice','voicechat.jar');
 for(const [file,hash] of [[voiceApi,'4e7f7a9c8e318a7ce6aea12bac030975d14db7a298fdd1511d61d66c6e634c43'],[voiceMod,'a96fb65f053293e49ecd24a8679ee6e9be5b01dfee207c871997acf2bfdfd368']]){
  if(!fs.existsSync(file)||createHash('sha256').update(fs.readFileSync(file)).digest('hex')!==hash)throw Error('Check voice test dependency '+file);
 }
@@ -43,8 +43,8 @@ function bundle(target, module, config, file) {
 }
 
 
-const mod='farm-masks-forge-1.21.1-0.8.0.jar';
-const release='Farm-0.8.0.zip';
+const mod='farm-masks-forge-1.21.1-0.8.1.jar';
+const release='Farm-0.8.1.zip';
 const classes=path.join(work,'classes');
 const resources=['META-INF/mods.toml','pack.mcmeta','farm_masks.mixins.json','assets/farm_masks/lang/en_us.json','assets/farm_masks/lang/ru_ru.json'];
 for(const name of resources){

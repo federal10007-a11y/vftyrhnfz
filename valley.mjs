@@ -4,7 +4,7 @@ import {deflateSync,crc32} from 'node:zlib';
 const {sin,cos,hypot,abs,min,max,round,floor}=Math;
 const names=['air'], ids=new Map([['air',0]]), cells=new Uint16Array(384*320*128);
 const index=(x,y,z)=>((y-48)*320+z+160)*384+x+192;
-function get(x,y,z){return cells[index(x,y,z)]}
+function get(x,y,z){return x>=-192&&x<192&&z>=-160&&z<160&&y>=48&&y<176?cells[index(x,y,z)]:0}
 function block(x,y,z){return names[get(x,y,z)]}
 function id(b){if(!ids.has(b)){ids.set(b,names.length);names.push(b)}return ids.get(b)}
 function put(x,y,z,b){if(x>=-192&&x<192&&z>=-160&&z<160&&y>=48&&y<176)cells[index(x,y,z)]=id(b)}
@@ -46,8 +46,8 @@ for(let z=-160;z<160;z++)for(let x=-192;x<192;x++){
 }
 for(const t of forest)tree(...t);
 for(const s of [-1,1]){
- box(-104,58,s*76,104,96,s*76,'barrier');
- box(104*s,58,-76,104*s,96,76,'barrier');
+ box(-104,48,s*76,104,175,s*76,'barrier');
+ box(104*s,48,-76,104*s,175,76,'barrier');
 }
 function road(x,z,X,Z,r=2,material=null){
  const n=max(abs(x-X),abs(z-Z));
@@ -75,7 +75,7 @@ for(const z of [-34,8,58]){
  }
 }
 function pile(x,z){
- box(x,64,z,x+2,65,z+1,hay);put(x+1,66,z,hay);put(x-1,64,z+1,hay);put(x+3,64,z,'barrel');
+ box(x,64,z,x+2,65,z+1,hay);put(x+1,66,z,hay);put(x-1,64,z+1,hay);put(x+3,64,z,'composter');
 }
 function street(x,z){
  box(x,64,z,x,67,z,log);put(x,68,z,'dark_oak_slab');put(x+1,67,z,dark);put(x+1,66,z,'lantern[hanging=true]');
@@ -89,7 +89,7 @@ function gable(x,z,w,d,height,wall,roof,kind){
   const X=x+s*w,Z=z+s*d;
   for(let i=-d;i<=d;i++){
    if(i%4===0||abs(i)===d)box(X,64,z+i,X,top+1,z+i,trim);
-   else if(abs(i)<d-1)box(X,66,z+i,X,67,z+i,kind==='shed'?'air':'light_blue_stained_glass');
+   else if(abs(i)<d-1&&abs(i%4)===2)box(X,65,z+i,X,66,z+i,'light_blue_stained_glass');
   }
   for(const dx of [-w,-3,3,w])box(x+dx,64,Z,x+dx,top,Z,trim);
   for(const dx of [-w+2,w-2]){box(x+dx-1,65,Z,x+dx+1,66,Z,'light_blue_stained_glass');put(x+dx,67,Z,'stripped_oak_log')}
@@ -98,8 +98,7 @@ function gable(x,z,w,d,height,wall,roof,kind){
   for(const dx of [-2,2]){box(x+dx,64,Z,x+dx,67,Z,kind==='barn'?'white_concrete':trim);put(x+dx,67,Z+s,'lantern[hanging=true]');put(x+dx,68,Z+s,pl)}
   if(kind==='barn'){
    box(x-w+1,top,Z,x+w-1,top,Z,'white_concrete');
-   for(let i=1;i<=5;i++){put(x-i,top+i,Z,'white_concrete');put(x+i,top+i,Z,'white_concrete')}
-   box(x-1,top+2,Z,x+1,top+3,Z,'dark_oak_fence');
+   box(x-1,top+1,Z,x+1,top+3,Z,'dark_oak_fence');
   }
  }
  for(let i=0;i<=w+1;i++){
@@ -110,12 +109,28 @@ function gable(x,z,w,d,height,wall,roof,kind){
      for(const a of [-d-1,d+1])put(x+s*i,Y,z+a,kind==='barn'?'quartz_block':dark);
    }
  }
- for(const i of [-w+2,w-2]){
-   box(x+i,64,z-2,x+i,65,z+2,kind==='home'?'bookshelf':hay);
-   put(x+i,66,z,lamp);
-   for(const j of [-d+1,d-1])put(x+i,64,z+j,'barrel');
+
+ // Furnish by purpose, leaving both entrances and the middle aisle clear.
+ function bench(dx,dz,length,material){
+  box(x+dx,64,z+dz,x+dx+length-1,64,z+dz,material);
+  put(x+dx,65,z+dz,lamp);
  }
- box(x-1,top,z,x+1,top,z,log);put(x,top-1,z,'lantern[hanging=true]');
+ if(kind==='home'){
+  bench(3,-3,4,'dark_oak_planks');
+  box(x+w-1,64,z+1,x+w-1,65,z+3,'bookshelf');
+  put(x+w-2,64,z+3,'flower_pot');
+ }else if(kind==='barn'){
+  box(x-w+1,64,z-4,x-w+2,66,z+3,hay);
+  put(x-w+2,67,z,lamp);
+ }else{
+  bench(-w+1,-d+2,3,wall==='mud_bricks'?'mud_bricks':'spruce_planks');
+  if(wall==='white_terracotta')box(x+w-2,64,z+1,x+w-1,64,z+2,'white_wool');
+  if(wall==='yellow_terracotta')box(x+w-2,64,z+1,x+w-1,64,z+2,hay);
+  if(wall==='mud_bricks')put(x+w-2,64,z+1,'composter');
+  if(wall==='stripped_oak_log')put(x+w-2,64,z-2,'water_cauldron[level=3]');
+ }
+ box(x-w,top,z,x+w,top,z,'spruce_log[axis=x]');
+ put(x,top-1,z,'lantern[hanging=true]');
  if(kind==='home'){
   box(x-w+3,64,z-3,x-w+4,top+7,z-2,'bricks');
   box(x-4,64,z+2,x+4,64,z+3,'oak_planks');box(x-1,64,z+2,x+1,64,z+3,'air');
@@ -125,7 +140,7 @@ function gable(x,z,w,d,height,wall,roof,kind){
   box(x-w+1,69,z-d+1,x+w-1,69,z+d-1,pl);
   box(x-w+2,69,z+1,x-w+4,69,z+5,'air');
   for(let n=0;n<6;n++)box(x-w+3,64+n,z+6-n,x-w+4,64+n,z+6-n,'oak_stairs[facing=north]');
-  box(x-2,70,z+d,x+2,72,z+d,'light_blue_stained_glass');put(x,70,z,lamp);
+  box(x-2,70,z+d,x+2,72,z+d,'light_blue_stained_glass');put(x,70,z-1,lamp);
  }
  if(kind==='barn'){
    for(const dx of [-w+4,w-4]){box(x+dx,64,z,x+dx,69,z,log);box(x+dx-2,70,z-d+1,x+dx+2,70,z+d-1,pl);pile(x+dx-1,z+4)}
@@ -181,7 +196,17 @@ function crops(x,z,X,Z,crop){
 }
 crops(15,-19,44,-4,'wheat');crops(14,22,29,38,'carrots');crops(34,22,47,38,'potatoes');
 crops(14,47,44,54,'wheat');
-for(let j=-54;j<-28;j+=5)for(let i=-27;i<-7;i+=5)tree(i,64,j,false);
+for(const [x,z,Z] of [[43,-20,-10],[20,36,39]]){
+ box(x,63,z,x,63,Z,'coarse_dirt');
+ box(x,64,z,x,64,Z,'air');
+}
+for(const [x,z,pine] of [[-29,-53,1],[-23,-49,0],[-17,-55,1],[-9,-51,0],[-27,-43,0],
+ [-20,-40,1],[-12,-44,0],[-9,-37,1],[-30,-35,0],[-23,-32,1],[-15,-34,0],[-9,-29,0]]){
+ tree(x,64,z,!!pine);
+ for(const [dx,dz] of [[-2,0],[1,2],[2,-1]])if(!get(x+dx,64,z+dz))put(x+dx,64,z+dz,pick(['fern','brown_mushroom','short_grass']));
+}
+box(-24,64,-45,-21,64,-45,'spruce_log[axis=x]');
+put(-21,65,-45,'brown_mushroom');
 for(const [x,z] of [[-60,-18],[-28,-13],[-12,-7],[17,11],[-64,25],[-34,40],[70,21],[84,29],[38,-32],[-8,51],[-16,22],[6,33],[-91,16]])pile(x,z);
 for(const [x,z] of [[-12,16],[11,-30],[20,-31],[44,-42],[-24,14],[-29,30],[-60,-58],[71,-54],[87,-51],[89,17],[72,40],[40,14],[7,52],[8,60],[-57,53],[48,63],[-8,-58],[18,62]])tree(x,64,z,false);
 for(const x of [-92,-64,-36,-14,10,37,48,74,92])for(const z of [4,12])street(x,z);
@@ -228,9 +253,9 @@ for(const [x,z] of [[-65,-47],[-23,26],[80,-48],[8,34]]){
  box(x-1,64,z,x+1,65,z,hay);
  put(x,66,z,lamp);
 }
-for(const [x,z] of [[-4,-23],[-40,7],[30,11],[35,43],[-31,54],[74,-32]]){
- box(x,64,z,x,65,z,'barrel');put(x,66,z,lamp);
- box(x+1,64,z,x+2,64,z,'oak_leaves[persistent=true]');
+for(const [x,z] of [[-4,-23],[30,11],[35,43],[-31,54],[74,-32]]){
+ put(x,64,z,'mossy_cobblestone');put(x,65,z,lamp);
+ put(x+1,64,z,'fern');
 }
 // The farmhouse is a two-storey shortcut with a reading loft.
 for(const x of [18,34]){
@@ -246,26 +271,29 @@ for(let i=0;i<3700;i++){
  let x=floor(rnd()*192)-96,z=floor(rnd()*136)-68;
  if(block(x,63,z)===grass&&!get(x,64,z)&&!get(x,65,z))put(x,64,z,pick(['short_grass','short_grass','short_grass','poppy','dandelion','azure_bluet','cornflower']));
 }
-box(-2,63,61,2,63,65,'red_concrete');
+
 // Lookout above the southern ridge, isolated from the round.
 box(-15,64,84,15,175,105,'air');
 box(-12,63,85,12,66,103,stone);box(-12,67,85,12,67,103,'oak_planks');
 for(const i of [-12,12])box(i,68,85,i,68,103,fence);
 for(const j of [85,103])box(-12,68,j,12,68,j,fence);
+for(const i of [-13,13])box(i,63,84,i,91,104,'barrier');
+for(const j of [84,104])box(-13,63,j,13,91,j,'barrier');
 for(const x of [-12,12])for(const z of [85,91,97,103]){box(x,67,z,x,70,z,log);put(x,71,z,lamp)}
 for(const [x,z,c] of [[-5,91,'lime'],[0,91,'purple'],[5,91,'light_blue'],[-6,97,'orange']]){
  box(x-1,67,z-1,x+1,67,z+1,c+'_concrete');put(x,66,z,'sea_lantern');
 }
 for(let x=-11;x<=11;x+=2)put(x,67,87,'sea_lantern');
 // Individual stations. Paths lead directly to the painted work mats.
-const tasks=[[-46,-32],[-78,-6],[-48,30],[-78,37],[-19,50],[81,-6],[29,-2],[27,40],[26,-38]];
+const tasks=Array.from(fs.readFileSync('mod/FarmRound.java','utf8').matchAll(/new Job\("[^"]+",(-?\d+),(-?\d+),/g),m=>[+m[1],+m[2]]);
+if(tasks.length!==11)throw Error('Task coordinates missing');
 for(const [index,[x,z]] of tasks.entries()){
- box(x-1,63,z-1,x+1,63,z+1,'yellow_terracotta');put(x,63,z,'honeycomb_block');
- box(x-1,64,z-1,x+1,66,z+1,'air');
- const props=['hay_block','cauldron','white_wool','composter','hay_block','smithing_table','hay_block','composter','spruce_log'];
- const side=['spruce_slab','white_concrete','light_gray_wool','carved_pumpkin','oak_slab','stone_bricks','yellow_wool','pumpkin','stripped_spruce_log'];
+ box(x-1,63,z-1,x+1,63,z+1,index===6||index===7?'coarse_dirt':pl);put(x,63,z,'honeycomb_block');
+ box(x-1,64,z-1,x+1,65,z+1,'air');
+ const props=['hay_block','cauldron','white_wool','composter','hay_block','smithing_table','hay_block','composter','spruce_log','barrel','smithing_table'];
+ const side=['spruce_slab','white_concrete','light_gray_wool','carved_pumpkin','oak_slab','stone_bricks','yellow_wool','pumpkin','stripped_spruce_log','spruce_slab','crafting_table'];
  put(x,64,z-1,props[index]);put(x-1,64,z-1,side[index]);put(x+1,64,z-1,side[index]);
- box(x+2,64,z,x+2,65,z,fence);put(x+2,66,z,lamp);
+ put(x-1,65,z-1,lamp);
 }
 for(let x=-110;x<=110;x++)for(let z=-80;z<=106;z++)for(let y=64;y<=68;y++){
  if(block(x,y,z)!==fence)continue;
@@ -283,13 +311,13 @@ function open(x,z){
 const hides=JSON.parse(fs.readFileSync('mod/Hunt.java','utf8').match(/DOORS=(.*);/)[1].replaceAll('{','[').replaceAll('}',']'));
 hides.forEach(([x,z],i)=>{
  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)
-  if(!open(x+dx,z+dz))throw Error('Blocked shelter '+i);
+  if(!open(x+dx,z+dz))throw Error('Blocked shelter '+i+' at '+[x+dx,z+dz,block(x+dx,63,z+dz),block(x+dx,64,z+dz),block(x+dx,65,z+dz),block(x+dx,66,z+dz)]);
  const bale=i%2===0;
  box(x-1,64,z-1,x+1,65,z,bale?hay:trim);
  box(x,64,z,x,65,z,'air');
  put(x,63,z,'warped_planks');
  put(x,63,z+1,'warped_planks');
- box(x-1,66,z-1,x+1,66,z,bale?'yellow_terracotta':dark);
+ box(x-1,66,z-1,x+1,66,z,bale?hay:dark);
  for(let d of [-1,1]){
   put(x+d,67,z-1,bale?hay:'spruce_slab');
   if(!bale)box(x+d,64,z,x+d,65,z,'stripped_spruce_log');
@@ -297,16 +325,37 @@ hides.forEach(([x,z],i)=>{
  put(x,67,z,'soul_lantern');
  for(let side of [-1,1])put(x+side,66,z,'warped_planks');
 });
+const caches=JSON.parse(fs.readFileSync('mod/FarmRound.java','utf8').match(/CACHES=(.*);/)[1].replaceAll('{','[').replaceAll('}',']'));
+for(const [x,z] of caches){
+ if(!open(x,z)||!open(x,z+1))throw Error('Blocked cache '+[x,z]);
+ put(x,64,z,'barrel');put(x,65,z,lamp);
+}
 const reach=new Set(), queue=[[0,16]];
 for(let i=0;i<queue.length;i++){
  const [x,z]=queue[i];
- if(!open(x,z)||reach.has(x+','+z))continue;
+ if(abs(x)>=104||abs(z)>=76||!open(x,z)||reach.has(x+','+z))continue;
  reach.add(x+','+z);
  queue.push([x+1,z],[x-1,z],[x,z+1],[x,z-1]);
 }
 for(const [x,z] of hides)if(get(x,64,z)||get(x,65,z))throw Error("Blocked seat");
-const must=[...hides.map(([x,z])=>[x,z+1]),[-12,0],[12,0],[0,-12],[0,12],...tasks,[0,1],[0,-10],[-24,0],[24,0],[0,-16],[-46,-43],[26,-49],[81,-17],[83,42],[-79,-43],[-65,-46],[-23,27],[80,-47],[8,35]];
+const must=[...hides.map(([x,z])=>[x,z+1]),[-12,0],[12,0],[0,-12],[0,12],...tasks,...caches.map(([x,z])=>[x,z+1]),[0,1],[0,-10],[-24,0],[24,0],[0,-16],[-46,-43],[26,-49],[81,-17],[83,42],[-79,-43],[-65,-46],[-23,27],[80,-47],[8,35]];
 for(const at of must)if(!reach.has(at.join(',')))throw Error('Blocked path '+at);
+// Reject detached building props and gaps in both continuous boundaries.
+const supports=b=>!['air','short_grass','poppy','dandelion','cornflower','azure_bluet','fern','brown_mushroom'].includes(b);
+const faces=[[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]];
+for(let x=-96;x<=96;x++)for(let z=-62;z<=62;z++)for(let y=65;y<=90;y++){
+ const name=block(x,y,z);
+ if(/lantern|log|wool|brick|plank|barrel|glass|slab|terracotta|copper/.test(name)
+    &&!faces.some(([dx,dy,dz])=>supports(block(x+dx,y+dy,z+dz))))throw Error('Detached prop '+[x,y,z,name]);
+}
+function enclosure(x,z,X,Z,bottom,top){
+ for(let y=bottom;y<=top;y++){
+   for(let u=x;u<=X;u++)if(block(u,y,z)!=='barrier'||block(u,y,Z)!=='barrier')throw Error('Boundary gap '+[u,y]);
+   for(let v=z;v<=Z;v++)if(block(x,y,v)!=='barrier'||block(X,y,v)!=='barrier')throw Error('Boundary gap '+[y,v]);
+ }
+}
+enclosure(-104,-76,104,76,48,175);
+enclosure(-13,84,13,104,63,91);
 const spawns=[];
 const hubs=[[-50,35],[-78,-1],[-80,43],[-19,52],[-31,-8],[13,13],[25,-29],[78,18]];
 for(let i=0;i<64;i++){

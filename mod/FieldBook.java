@@ -193,7 +193,7 @@ public final class FieldBook {
             tile(g,left,top+32,width,41,ROSE);
             label(g,v("bite")>0?"Оставайся рядом":v("wait")>0?"R   Еда через "+v("wait")+" с":"ЛКМ / R   Поглотить",left+8,top+37,PAPER,width-16);
             label(g,v("breed")==1?FarmKeys.MORPH.getTranslatedKeyMessage().getString()+"   Смена • "+(v("growcd")==0?"готово":(v("growcd")+19)/20+" с"):FarmKeys.MORPH.getTranslatedKeyMessage().getString()+"   Смена • 4 еды",left+8,top+49,food>=4||v("breed")==1?PAPER:SOFT,width-16);
-            label(g,v("ready")==1?FarmKeys.TURN.getTranslatedKeyMessage().getString()+"   Начать ночь":food>=cap?"Жди напарника":FarmKeys.TURN.getTranslatedKeyMessage().getString()+"   Нужна сытость",left+8,top+61,v("ready")==1?SUN:SOFT,width-16);
+            label(g,(v("ready")==1||v("mode")==3&&v("solo")==1)?FarmKeys.TURN.getTranslatedKeyMessage().getString()+"   Начать ночь":food>=cap?"Жди напарника":FarmKeys.TURN.getTranslatedKeyMessage().getString()+"   Нужна сытость",left+8,top+61,(v("ready")==1||v("mode")==3&&v("solo")==1)?SUN:SOFT,width-16);
             if(v("mode")==3)label(g,"Ночь • площадка "+headTo(0,63),left+8,top+79,SUN,width-16);
             if(v("exposed")>0)label(g,"Оглушён • "+((v("exposed")+19)/20)+" с",left+8,top+79,ROSE,width-16);
         }else{
@@ -243,7 +243,7 @@ public final class FieldBook {
         return (phase==1 || phase==2) && v("role")==1 && v("hiding")==0;
     }
     @SubscribeEvent public static void inventory(ScreenEvent.Opening e){
-        if(e.getNewScreen() instanceof AbstractContainerScreen<?> && farmMap())e.setCanceled(true);
+        if(e.getNewScreen() instanceof AbstractContainerScreen<?> && farmMap() && !(e.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && shopping()))e.setCanceled(true);
     }
     @SubscribeEvent public static void open(PlayerInteractEvent.EntityInteract e){trade(e,e.getTarget());}
     @SubscribeEvent public static void openAt(PlayerInteractEvent.EntityInteractSpecific e){trade(e,e.getTarget());}
@@ -277,6 +277,7 @@ public final class FieldBook {
             new ItemStack(Items.LEATHER_BOOTS),new ItemStack(Items.GOLD_INGOT),new ItemStack(Items.LEAD),new ItemStack(Items.PAPER)};
         final int[] slots={0,3,1,2,5,4};
         final Button[] buttons=new Button[6];
+        Button refresh;
         Store(){super(Component.literal("Лавка Марты"));}
         public boolean isPauseScreen(){return false;}
         boolean allowed(int i){return i!=4 || v("online")==7 && v("phase")==1 && v("rescue")!=2;}
@@ -289,7 +290,10 @@ public final class FieldBook {
                 default -> v("medkit")>0;
             };
         }
-        void prices(){for(int i=0;i<6;i++)buttons[i].active=allowed(i)&&!full(i)&&v("coins")>=COST[i];}
+        void prices(){
+            for(int i=0;i<6;i++)buttons[i].active=allowed(i)&&!full(i)&&v("coins")>=COST[i];
+            if(refresh!=null){refresh.visible=v("phase")==1;refresh.active=v("done")==7&&v("parcel")==0;}
+        }
         protected void init(){
             for(int n=0;n<6;n++){
                 final int item=slots[n];
@@ -313,6 +317,7 @@ public final class FieldBook {
                     }
                 });
             }
+            refresh=addRenderableWidget(new PriceButton(width/2-143,height/2+72,205,"Новые задания",b->Bestiary.send("farm_buy",7)));
             prices();
             Button close=addRenderableWidget(new PriceButton(width/2+69,height/2+72,74,"Закрыть",b->onClose()));
             setInitialFocus(buttons[0].active?buttons[0]:close);
@@ -331,7 +336,7 @@ public final class FieldBook {
             label(g,night?"НОЧЬ":"ДЕНЬ",x+124,y+13,night?ICE:SUN,45);
             g.renderItem(new ItemStack(Items.GOLD_NUGGET),x+204,y+8);
             label(g,v("coins")+" мон.",x+224,y+13,SUN,65);
-            label(g,"Патроны "+v("flash")+(night?"/8":"/6")+"    Запас "+Math.max(0,v("flash")-v("loaded")),x+12,y+181,PAPER,195);
+            if(night)label(g,"Патроны "+v("flash")+"/8    Запас "+Math.max(0,v("flash")-v("loaded")),x+12,y+181,PAPER,195);
             prices();super.render(g,mx,my,t);
         }
     }

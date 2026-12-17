@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class Hunt {
     // Shared with valley.mjs. Entrances face south.
-    static final int[][] DOORS={{-11,6},{11,7},{-34,-31},{-76,-22},{-54,12},{-82,48},{-22,42},{30,-31},{80,-19},{73,33},{32,28},{4,43}};
+    static final int[][] DOORS={{-11,6},{23,-44},{-34,-31},{-82,-43},{-54,12},{-74,-11},{-25,37},{-52,24},{71,-20},{85,44},{31,29},{-23,44}};
     static int nearest(double x,double z){
         int best=0;
         double d=Double.MAX_VALUE;

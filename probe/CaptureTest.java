@@ -79,7 +79,8 @@ final class CaptureTest {
         f=roster.stream().filter(p->p.getTags().contains("farmer")).findFirst().orElseThrow();
         a=next.get(0);b=next.get(1);
         a.teleportTo(.5,64,12.5);f.teleportTo(.5,64,14.5);
-        put(f,"rope",1);Capture.reveal(f,a);act(f,7);
+        command("give "+name(f)+" minecraft:lead[minecraft:custom_data={farm_kit:4,farm_round:"+score("id")+"}]");
+        Capture.reveal(f,a);act(f,7);
         Capture.reveal(f,b);tick(1);
         check(score("phase")==2&&a.isSpectator(),"last free discovery");
         command("scoreboard players set #zone farm 18");

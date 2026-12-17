@@ -29,7 +29,7 @@ final class BreedTest {
         syncAction.accept(monster);
         check(value(f,"lives")==hp-7 && value(f,"hidecd")==400 && !f.getTags().contains("sheltered"),"search and cooldown");
         command("tp @a[tag=beast] -25.5 64 8.5");
-        command("tp @a[tag=farmer] 11.5 64 9.5");
+        command("tp @a[tag=farmer] 23.5 64 -42.5");
         tick(1);
         command("execute as @a[tag=farmer] run trigger coverkey set 1");
         syncAction.accept(f);
@@ -123,7 +123,7 @@ final class BreedTest {
                 defender.teleportTo(.5,65,18);tick(10);use(p,5);
                 check(value(defender,"lives")==17 && value(p,"note")==5,"click respects immunity");
                 command("scoreboard players set @a[tag=farmer] safe 0");
-                command("scoreboard players set @a[tag=farmer] vest 1");tick(1);
+                command("give @a[tag=farmer] minecraft:leather_chestplate[minecraft:custom_data={farm_kit:1,farm_round:"+score("id")+"}]");farm.FarmRound.tick(defender);tick(1);
                 check(value(defender,"lives")==17 && value(p,"note")==2&&value(defender,"vest")==0,"step and vest");
                 command("tp @a[tag=farmer] -12.5 64 16.5");
                 System.out.println("PASS: night click, step, wall, vest and immunity");

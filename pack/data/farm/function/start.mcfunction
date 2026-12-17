@@ -40,7 +40,7 @@ title @a[tag=beast] subtitle {"text":"R • еда    Q • талант","color
 title @a[tag=beast] title {"text":"МОНСТР","color":"red"}
 tellraw @a[tag=beast] {"text":"Q • талант. R • еда. Смена облика и начало ночи — клавиши на экране. F5 • вид со стороны.","color":"gold"}
 tellraw @a[tag=farmer] {"text":"Следуй по стрелкам. Выбери пустую ячейку и нажми ПКМ у фонаря. ПКМ по Марте в центре — лавка днём и ночью. ПКМ по цели. ЛКМ • краска. Ночью новый запас.","color":"aqua"}
-execute if score #mode farm matches 3 run tellraw @a {"text":"Тренировка • для досрочной ночи без полной сытости встань на красную площадку на юге.","color":"yellow"}
+execute if score #mode farm matches 3 run tellraw @a {"text":"Тренировка • для досрочной ночи без полной сытости нажми клавишу ночи (по умолчанию V).","color":"yellow"}
 execute if score #mode farm matches 2 if score #solo farm matches 1 run tellraw @a {"text":"Тренировка фермера • клавиша ночи показана справа.","color":"yellow"}
 execute as @a at @s run playsound block.bell.use master @s ~ ~ ~ 1 1
 execute as @a[tag=farmer] run attribute @s minecraft:generic.scale modifier add farm:farmer 0 add_value

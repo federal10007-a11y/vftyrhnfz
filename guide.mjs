@@ -1,15 +1,17 @@
 import fs from 'node:fs';
 const hides=JSON.parse(fs.readFileSync('mod/Hunt.java','utf8').match(/DOORS=(.*);/)[1].replaceAll('{','[').replaceAll('}',']'));
 const points=[
- [-46,-32,'Амбар','Сложи сено • 3 монеты'],
- [-78,-6,'Коровник','Отнеси молоко Марте • 6 монет'],
- [-48,30,'Овчарня','Отнеси шерсть Марте • 5 монет'],
- [-78,37,'Свинарник','Покорми свиней • 4 монеты'],
- [-19,50,'Курятник','Отнеси яйца Марте • 5 монет'],
- [81,-6,'Мельница','Почини мельницу • 5 монет'],
- [29,-2,'Пшеница','Собери снопы • 2 монеты'],
- [27,40,'Огород','Собери овощи • 3 монеты'],
- [26,-38,'Дом','Принеси дрова • 3 монеты'],
+ [-46,-39,'Амбар','Сложи сено • 3 монеты'],
+ [-78,-13,'Коровник','Отнеси молоко Марте • 6 монет'],
+ [-48,23,'Овчарня','Отнеси шерсть Марте • 5 монет'],
+ [-78,30,'Свинарник','Покорми свиней • 4 монеты'],
+ [-19,43,'Курятник','Отнеси яйца Марте • 5 монет'],
+ [81,-14,'Мельница','Почини мельницу • 5 монет'],
+ [43,-11,'Пшеница','Собери снопы • 2 монеты'],
+ [20,36,'Огород','Собери овощи • 3 монеты'],
+ [26,-46,'Дом','Принеси дрова • 3 монеты'],
+ [-78,-40,'Западный сарай','Переложи ящики • 3 монеты'],
+ [82,40,'Мастерская','Настрой инструменты • 4 монеты'],
  [0,0,'Лавка Марты','ПКМ по Марте открывает лавку днём и ночью. Готовые заказы сдаются при разговоре с Мартой.']
 ];
 fs.writeFileSync('Farm-map.html',`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Большая ферма • Карта</title>
@@ -24,7 +26,7 @@ figure button{position:absolute;transform:translate(-50%,-50%);border-radius:50%
 figure .cover{background:#96f4eb;color:#113e43;border:2px solid #163337;width:clamp(14px,2.1vw,22px);font-size:12px} figure .cover[aria-pressed=true]{background:#ffd37c} #toggle{margin-top:8px} aside{display:grid;gap:4px;align-content:start}aside button{display:flex;gap:12px}b{color:#a7e7b6}p{margin:8px 0;color:#dde7df;line-height:1.55}output{padding:12px;background:#1f3b39;border-left:3px solid #ffd37c;min-height:84px;display:block;margin:10px 0}
 @media(max-width:780px){main{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}aside button{font-size:14px}}
 </style>
-<header><small>ЧУЖОЙ НА ФЕРМЕ • 0.8.0</small><h1>Карта Большой фермы</h1>Выбери метку на карте или название места. Север вверху.</header>
+<header><small>ЧУЖОЙ НА ФЕРМЕ • 0.8.1</small><h1>Карта Большой фермы</h1>Выбери метку на карте или название места. Север вверху.</header>
 <main><div><figure><img alt="Вид долины с юга" src="data:image/png;base64,${fs.readFileSync('build/survey.png').toString('base64')}"></figure><button id="toggle" aria-pressed="false">Показать 12 укрытий</button><output aria-live="polite"></output></div><aside></aside></main>
 <p><b>Как работать</b> • Каждый раунд тебе достаются три задания из девяти. Подойди к фонарю, выбери пустую ячейку и нажми ПКМ. Выполни задание мышью. Если нужна доставка, нажми ПКМ по Марте.</p>
 <script>

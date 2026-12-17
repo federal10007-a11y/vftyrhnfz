@@ -12,11 +12,11 @@ import net.minecraft.world.item.*;
 public final class WorkTable extends Screen {
     static final Item[] FOOD={Items.CARROT,Items.POTATO,Items.BEETROOT};
     static final int PANEL=0xff263c40, WELL=0xff12262e, PINE=0xff35544b;
-    final int slot,id,seed,round;
+    final int slot,id,seed,round,batch,jobId;
     int x,y,drag=-1,dy,pending=-1,age,wrong;
     WorkTable(int i,int k){
-        super(Component.literal(JOBS[k].name()));slot=i;id=k;
-        round=v("round");seed=seed(v("order"),k,round);
+        super(Component.literal(JOBS[k].name()));slot=i;jobId=k;id=kind(k);
+        round=v("round");batch=v("batch");seed=seed(v("order"),k,round+batch);
     }
     static boolean near(int k){
         var j=JOBS[k];
@@ -35,8 +35,8 @@ public final class WorkTable extends Screen {
     @Override protected void init(){x=width/2-145;y=height/2-95;}
     int state(){return v("job"+slot);}
     @Override public void tick(){
-        if(minecraft.player==null || v("phase")!=1 || v("role")!=1 || v("round")!=round ||
-           ((v("done")|v("parcel"))&(1<<slot))!=0 || !near(id) ||
+        if(minecraft.player==null || v("phase")!=1 || v("role")!=1 || v("round")!=round || v("batch")!=batch ||
+           ((v("done")|v("parcel"))&(1<<slot))!=0 || !near(jobId) ||
            !minecraft.player.getMainHandItem().isEmpty()){onClose();return;}
         if(wrong>0)wrong--;
         if(state()!=pending||++age>=10)pending=-1;
@@ -46,7 +46,7 @@ public final class WorkTable extends Screen {
         if(pending==s)return;
         if(advance(id,seed,s,i)==s){wrong=9;return;}
         pending=s;age=0;wrong=0;
-        Bestiary.send("farm_job",message(slot,s,i));
+        Bestiary.send("farm_job",message(slot,s,i)+262144*batch);
     }
     int cells(){return switch(id){case 0,3,5->3;case 1->2;case 2->6;case 8->4;default->12;};}
     int cx(int i){return switch(id){
@@ -94,7 +94,7 @@ public final class WorkTable extends Screen {
     }
     Item piece(int i){
         return switch(id){
-            case 0->Items.HAY_BLOCK;case 1->Items.SMOOTH_QUARTZ;
+            case 0->jobId==9?Items.BARREL:Items.HAY_BLOCK;case 1->Items.SMOOTH_QUARTZ;
             case 2->Items.WHITE_WOOL;case 3->FOOD[i];
             case 4->cell(seed,i)<4?Items.EGG:cell(seed,i)%2==0?Items.FEATHER:Items.WHEAT_SEEDS;
             case 6->cell(seed,i)<4?Items.WHEAT:Items.SHORT_GRASS;
@@ -116,8 +116,8 @@ public final class WorkTable extends Screen {
         g.fill(0,0,width,height,0x990c161b);
         tile(g,x,y,290,190,wrong>0?ROSE:SUN);
         txt(g,getTitle().getString(),14,12,PAPER,180);
-        txt(g,"+"+JOBS[id].reward()+" мон.",230,12,SUN,54);
-        String instruction=id==8?(s%2==0?"Зажми ЛКМ и перетащи светлое полено на пень":"Щёлкни ЛКМ по полену на пне"):HELP[id];
+        txt(g,"+"+JOBS[jobId].reward()+" мон.",230,12,SUN,54);
+        String instruction=id==8?(s%2==0?"Зажми ЛКМ и перетащи светлое полено на пень":"Щёлкни ЛКМ по полену на пне"):jobId==9?"Перетащи три ящика на поддон":jobId==10?"Поверни три детали инструментов вверх":HELP[id];
         txt(g,instruction,14,31,wrong>0?ROSE:ICE,263);
         rect(g,9,47,272,112,PANEL);
         if(id==0||id==3||id==8){
@@ -125,8 +125,8 @@ public final class WorkTable extends Screen {
             if(id==0){
                 rect(g,185,121,63,8,0xff95623d);
                 rect(g,193,129,10,9,INK);rect(g,230,129,10,9,INK);
-                for(int j=0;j<step;j++)icon(g,Items.HAY_BLOCK,202+j%2*28,108-j/2*25,28);
-                txt(g,"КУЗОВ",200,68,SUN,46);
+                for(int j=0;j<step;j++)icon(g,piece(0),202+j%2*28,108-j/2*25,28);
+                txt(g,jobId==9?"ПОДДОН":"КУЗОВ",200,68,SUN,46);
             }else if(id==3){
                 animal(g,216,113,true);icon(g,FOOD[food(seed,step)],216,77,23);
             }else{

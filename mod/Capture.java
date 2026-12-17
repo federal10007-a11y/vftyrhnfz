@@ -55,8 +55,7 @@ public final class Capture {
         }
         var ally=find(q,"beast");
         if(ally==null||tag(ally,"revealed")||find(p,"bound")!=null)return;
-        if(score(p,"rope")!=1){hint(p,"Купи верёвку у Марты за 2 монеты");return;}
-        set(p,"rope",0);
+        if(!FarmKit.consume(p,4)){hint(p,"Купи верёвку у Марты за 2 монеты");return;}
         q.removeTag("beast");q.removeTag("suspect");q.removeTag("revealed");q.addTag("bound");
         set(q,"exposed",0);set(q,"knots",0);set(q,"painted",0);
         run(q,"attribute @s minecraft:generic.movement_speed modifier remove farm:caught");
@@ -110,7 +109,7 @@ public final class Capture {
     }
     private static boolean heal(ServerPlayer p,int action){
         int t=score(p,"healing");
-        if(tag(p,"sheltered") || score(p,"refill")>0 || t>0 && (p.distanceToSqr(point(p))>.25 || action!=0)){
+        if(tag(p,"sheltered") || score(p,"refill")>0 || t>0 && (p.distanceToSqr(point(p))>.25 || action!=0 || score(p,"medkit")!=1)){
             if(t>0)set(p,"healing",0);
             return action==8;
         }
@@ -119,9 +118,9 @@ public final class Capture {
             anchor(p,p.position());set(p,"healing",40);return true;
         }
         set(p,"healing",t-1);
-        if(t==1){
+        if(t==1 && FarmKit.consume(p,5)){
             set(p,"lives",Math.min(score(p,"hpmax"),score(p,"lives")+5));
-            set(p,"medkit",2);sound(p,"entity.player.levelup");hint(p,"Повязка наложена");
+            sound(p,"entity.player.levelup");hint(p,"Повязка наложена");
         }
         return true;
     }
