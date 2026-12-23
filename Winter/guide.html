@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Снежная долина · Карта заданий</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:clamp(12px,3vw,46px);background:#10282f;color:#fbf4dc;font:16px/1.45 'Segoe UI',sans-serif}main{max-width:1350px;margin:auto}header,footer{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}small{font-size:12px;color:#eec488;letter-spacing:2px;font-weight:700}h1{font:600 clamp(29px,4vw,50px)/1.1 Georgia;margin:6px 0 14px}section{display:grid;grid-template-columns:1fr 295px;gap:20px;align-items:start}article,aside{background:#193b43;border-radius:16px;overflow:hidden}aside{padding:16px}svg{display:block;width:100%;height:auto}image{image-rendering:pixelated}button{cursor:pointer;color:inherit;font:inherit;border:1px solid #527076;border-radius:8px;background:transparent;padding:8px 12px;text-align:left}button:focus-visible,g:focus{outline:solid #ffd686 2px}button:hover,button[aria-pressed=true]{color:#132b30;background:#edc590}nav{display:grid;gap:4px;margin-top:10px}nav button{padding:5px 9px;border:0;display:flex;align-items:center;gap:10px}nav span{font-size:12px;opacity:.8}footer{padding:14px 18px;color:#c4dfe2;font-size:14px}b{color:#fff2c3}h2{font:600 23px Georgia;margin:8px 0}p{font-size:14px;color:#c5d9db;margin:6px 0}g[role]{cursor:pointer}#panel{border-top:1px solid #527076;margin-top:10px;padding-top:12px}#legend{margin-bottom:12px;color:#d4e6e5}@media(max-width:900px){section{grid-template-columns:1fr}nav{grid-template-columns:1fr 1fr}}@media(max-width:480px){nav button{font-size:13px}}
+</style>
+<main><header><div><small>ЧУЖОЙ НА ФЕРМЕ　 /　0.9.0</small><h1>Снежная долина</h1></div>
+<button id="show" aria-pressed="false">Показать укрытия</button></header>
+<p id="legend">Выбери номер или название задания. Линия покажет путь от старта фермеров до места перед стойкой.</p>
+<section><article><svg viewBox="0 0 220 164" aria-label="Карта долины, север сверху">
+<image width="220" height="164" href="data:image/png;base64,IMAGE64"/>
+<g id="hide" visibility="hidden"></g>
+<polyline id="edge" stroke="#082b33" stroke-width="2.1" fill="none" stroke-linejoin="round"/>
+<polyline id="path" stroke="#ffda7b" stroke-width="1.15" fill="none" stroke-linejoin="round"/>
+<g id="points"></g>
+<g font-size="3.7" font-weight="bold" fill="#fff" text-anchor="middle"><circle cx="110.5" cy="98.5" r="4" fill="#185749" stroke="#fff"/><text x="110.5" y="99.85">С</text>
+<circle cx="110.5" cy="80.5" r="4" fill="#753848" stroke="#fff"/><text x="110.5" y="81.85">М</text></g>
+</svg><footer><span><b>С</b>　Старт фермеров</span><span><b>М</b>　Марта</span><span>Север ↑</span></footer></article>
+<aside><small>РАБОЧИЕ МЕСТА</small><nav></nav><div id="panel" aria-live="polite"></div></aside></section>
+<p>В игре доступны три дела из твоего списка. Подойди к нужному столу со стороны таблички и нажми ПКМ пустой рукой. Молоко, шерсть и яйца сдай Марте.</p></main>
+<script>
+const jobs=JOBDATA,hides=HIDEDATA,$=id=>document.getElementById(id)
+$('hide').innerHTML=hides.map(([x,z])=>'<circle cx="'+(x+110.5)+'" cy="'+(z+82.5)+'" r="2.45" fill="#28e6fc" stroke="#10303c" stroke-width=".85"/>').join('')
+$('show').onclick=function(){const yes=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',yes);this.textContent=yes?'Скрыть укрытия':'Показать укрытия';$('hide').setAttribute('visibility',yes?'visible':'hidden')}
+const buttons=[],marks=[]
+function choose(i){
+ const p=jobs[i]
+ for(let j=0;j<jobs.length;j++){buttons[j].setAttribute('aria-pressed',j===i);marks[j].firstElementChild.setAttribute('fill',j===i?'#bc392c':'#16333c')}
+ $('panel').innerHTML='<small>ЗАДАНИЕ '+(i+1)+'</small><h2>'+p.room+'</h2><b>'+p.text+'</b><p>До стойки по маршруту около '+p.distance+' блоков.</p><p>X '+p.x+'　 Z '+p.z+'</p>'
+ for(let id of ['edge','path'])$(id).setAttribute('points',p.path)
+}
+jobs.forEach((p,i)=>{
+ let b=document.createElement('button');b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+p.name;b.onclick=()=>choose(i);buttons.push(b);document.querySelector('nav').append(b)
+ let m=document.createElementNS('http://www.w3.org/2000/svg','g')
+ m.setAttribute('transform','translate('+(p.x+110.5)+' '+(p.z+82.5)+')');m.setAttribute('role','button');m.setAttribute('tabindex',0);m.setAttribute('aria-label',p.name)
+ m.innerHTML='<circle r="4.3" stroke="#fff5c4" stroke-width=".6"/><text y="1.45" font-size="4" font-weight="bold" fill="white" text-anchor="middle">'+(i+1)+'</text>'
+ m.onclick=()=>choose(i);m.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(i)}};marks.push(m);$('points').append(m)
+})
+choose(0)
+</script></html>
