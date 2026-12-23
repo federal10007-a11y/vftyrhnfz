@@ -1,0 +1,92 @@
+[
+  {
+    "name": "post",
+    "block": "blue_concrete",
+    "cuboids": 25,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "tea",
+    "block": "brown_concrete",
+    "cuboids": 27,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "parcel",
+    "block": "pink_concrete",
+    "cuboids": 6,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "mint",
+    "block": "cyan_concrete",
+    "cuboids": 6,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "shelf",
+    "block": "black_concrete",
+    "cuboids": 22,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "swag",
+    "block": "purple_concrete",
+    "cuboids": 25,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "clock",
+    "block": "yellow_concrete",
+    "cuboids": 11,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "mitten",
+    "block": "light_blue_concrete",
+    "cuboids": 12,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "chair",
+    "block": "gray_concrete",
+    "cuboids": 9,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  },
+  {
+    "name": "rail",
+    "block": "lime_concrete",
+    "cuboids": 10,
+    "source": "SnowPost/pack.mjs",
+    "material": "Minecraft Java 1.21.1 vanilla references only",
+    "collision": "solid unit block, decorations above are visual",
+    "bounds_checked": true
+  }
+]
